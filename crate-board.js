@@ -9,6 +9,8 @@ const names = [
 
 export function loadCrateArt() {
   return names.map(name => {
+    const existing = images.get(name)
+    if (existing) return existing
     const image = new Image()
     const path = name.startsWith('box-') ? `./hainan-ui/cover-${name.slice(4)}.webp`
       : name === 'reward-gems' ? './resource-art/gem-1.webp' : `./crate-art/${name}.webp`

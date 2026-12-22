@@ -3255,11 +3255,12 @@ async function qb(e){let t=document.querySelector(`#boot`);if(!(t instanceof HTM
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     finishBoot();
     pe();
+    const crateImages=loadCrateArt();
     Promise.resolve()
-      .then(()=>loadImagesPooled([...mergeArtBootImages(),...resourceArtImages(),...ua()], null, 6))
-      .then(()=>loadMergeArt())
+      .then(()=>loadImagesPooled([...crateImages,...mergeArtBootImages(),...resourceArtImages(),...ua()], null, 6))
       .catch(()=>{})
       .then(()=>{
+        loadMergeArt().catch(()=>{});
         preloadDeferredArt();
         loadOrderGuest(0);
       });

@@ -4769,6 +4769,8 @@ const names = [
 
 function loadCrateArt() {
   return names.map(name => {
+    const existing = images.get(name)
+    if (existing) return existing
     const image = new Image()
     const path = name.startsWith('box-') ? `./hainan-ui/cover-${name.slice(4)}.webp`
       : name === 'reward-gems' ? './resource-art/gem-1.webp' : `./crate-art/${name}.webp`
@@ -8942,11 +8944,12 @@ async function qb(e){let t=document.querySelector(`#boot`);if(!(t instanceof HTM
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     finishBoot();
     pe();
+    const crateImages=loadCrateArt();
     Promise.resolve()
-      .then(()=>loadImagesPooled([...mergeArtBootImages(),...resourceArtImages(),...ua()], null, 6))
-      .then(()=>loadMergeArt())
+      .then(()=>loadImagesPooled([...crateImages,...mergeArtBootImages(),...resourceArtImages(),...ua()], null, 6))
       .catch(()=>{})
       .then(()=>{
+        loadMergeArt().catch(()=>{});
         preloadDeferredArt();
         loadOrderGuest(0);
       });
