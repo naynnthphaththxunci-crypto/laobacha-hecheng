@@ -12,7 +12,7 @@ function loadArt(names) {
   return names.map(name => {
     if (art.has(name)) return art.get(name)
     const image = new Image()
-    image.src = new URL(`./level-ui/${name}.webp`, import.meta.url).href
+    image.__bootSrc = new URL(`./level-ui/${name}.webp`, import.meta.url).href
     art.set(name, image)
     return image
   })

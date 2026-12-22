@@ -32,9 +32,13 @@ const images = new Map()
 if (typeof Image === 'function') {
   for (const key of Object.keys(placements)) {
     const image = new Image()
-    image.src = new URL(`./resource-art/${key}.webp`, import.meta.url).href + '?v=pieces-88'
+    image.__bootSrc = new URL(`./resource-art/${key}.webp`, import.meta.url).href + '?v=pieces-88'
     images.set(key, image)
   }
+}
+
+export function resourceArtImages() {
+  return [...images.values()]
 }
 
 export function resourceImage(key) {

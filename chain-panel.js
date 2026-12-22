@@ -8,9 +8,13 @@ const images = new Map()
 if (typeof Image === 'function') {
   for (const key of floralAssets) {
     const image = new Image()
-    image.src = new URL(`./chain-panel-art/floral/${key}.webp`, import.meta.url).href
+    image.__bootSrc = new URL(`./chain-panel-art/floral/${key}.webp`, import.meta.url).href
     images.set(key, image)
   }
+}
+
+export function chainPanelImages() {
+  return [...images.values()]
 }
 
 const rect = (x,y,w,h=w) => ({x,y,w,h})

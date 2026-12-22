@@ -10,7 +10,7 @@ const assets = [
 export function loadPlayerArt() {
   return assets.map(name => {
     const image = new Image();
-    image.src = new URL(`./player-ui/${name}.webp`, import.meta.url).href;
+    image.__bootSrc = new URL(`./player-ui/${name}.webp`, import.meta.url).href;
     images.set(name, image);
     return image;
   });

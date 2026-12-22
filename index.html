@@ -23,14 +23,6 @@
 }
 .boot-panel{position:absolute;left:14%;right:14%;bottom:max(5%,env(safe-area-inset-bottom));display:flex}
 .boot-track{background:#301c10b8;border:2px solid #f0d7a2;border-radius:999px;width:100%;height:16px;position:relative;overflow:hidden}.boot-fill{border-radius:inherit;background:linear-gradient(#ffe7b0 0%,#f0a24a 46%,#d36a2c 100%);width:0%;height:100%}.boot-track[hidden],.boot-retry[hidden]{display:none}.boot-retry{margin:auto;padding:.65em 1em;border:1px solid #f0d7a2;border-radius:999px;background:#301c10;color:#fff8ec;font:inherit}.boot-pct{color:#fff8ec;letter-spacing:.04em;text-shadow:0 1px 1px #281208d9;justify-content:center;align-items:center;font-size:11px;font-weight:700;display:flex;position:absolute;top:0;bottom:0;left:0;right:0}</style>
-    
-<script>
-  window.showPlaytestBootError = () => {
-    document.querySelector('.boot-track').hidden = true;
-    document.querySelector('.boot-retry').hidden = false;
-  };
-</script>
-<script defer src="./playtest-local.js?v=reward-flights-order-cells-22" onerror="showPlaytestBootError()"></script>
   </head>
   <body>
     <div id="safe-probe"></div>
@@ -51,5 +43,28 @@
         </div>
       </div>
     </div>
+    <script>
+      (function () {
+        var fill = document.querySelector('.boot-fill');
+        var pct = document.querySelector('.boot-pct');
+        var track = document.querySelector('.boot-track');
+        var shown = 0;
+        window.showPlaytestBootError = function () {
+          if (track) track.hidden = true;
+          var retry = document.querySelector('.boot-retry');
+          if (retry) retry.hidden = false;
+        };
+        window.setBootProgress = function (value) {
+          var next = Math.max(shown, Math.max(0, Math.min(1, Number(value) || 0)));
+          shown = next;
+          var percent = Math.round(next * 100);
+          if (fill) fill.style.width = percent + '%';
+          if (pct) pct.textContent = percent + '%';
+          if (track) track.setAttribute('aria-valuenow', String(percent));
+        };
+        window.setBootProgress(0.01);
+      })();
+    </script>
+    <script src="./boot-loader.js?v=boot-progress-1" onerror="showPlaytestBootError()"></script>
   </body>
 </html>

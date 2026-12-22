@@ -12,7 +12,7 @@ export function loadCrateArt() {
     const image = new Image()
     const path = name.startsWith('box-') ? `./hainan-ui/cover-${name.slice(4)}.webp`
       : name === 'reward-gems' ? './resource-art/gem-1.webp' : `./crate-art/${name}.webp`
-    image.src = new URL(path, import.meta.url).href
+    image.__bootSrc = new URL(path, import.meta.url).href
     images.set(name, image)
     return image
   })

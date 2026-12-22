@@ -832,13 +832,17 @@ if (typeof Image === 'function') {
     const image = new Image()
     const extension = name === 'kitchen' || name.startsWith('watermelon-guide-') ? 'png' : 'webp'
     const version = name.startsWith('line-') ? '?v=story04-66' : /^chapter6-\d+-portrait$/.test(name) ? '?v=story10-69' : /^shop-(cash|energy|free|success-item)$/.test(name) ? '?v=pieces-88' : ''
-    image.src = renamedDialogue[name]?.body
+    image.__bootSrc = renamedDialogue[name]?.body
       ? new URL('./onboarding-art/task-guide-blank.webp', import.meta.url).href
       : renamedDialogue[name]
       ? new URL(`./merge-redesign/${name}.png`, import.meta.url).href
       : new URL(`./onboarding-art/${name}.${extension}${version}`, import.meta.url).href
     art.set(name, image)
   }
+}
+
+export function onboardingArtImages() {
+  return [...art.values()]
 }
 export const storyFontReady = typeof FontFace === 'function'
   ? new FontFace('975 Maru', `url(${new URL('./onboarding-art/975MaruSC-Medium.ttf', import.meta.url).href})`)
@@ -977,9 +981,20 @@ let taskArtPromise
 export function loadStoryTaskArt() {
   taskArtPromise ??= Promise.all([...Object.keys(storyTaskArt), ...'0123456789'].map(async key=>{
     const image=new Image();
-    image.src=new URL(`./story-task-art/${key}.webp`,import.meta.url).href;
+    const src=new URL(`./story-task-art/${key}.webp`,import.meta.url).href;
+    image.__bootSrc=src;
     taskImages.set(key,image);
-    try{await image.decode();}catch(error){console.warn('Could not load story task artwork',key,error);}
+    for(let attempt=0;attempt<3;attempt++){
+      image.src=attempt?src+'?retry='+attempt:src;
+      await new Promise(resolve=>{
+        if(image.complete&&image.naturalWidth)return resolve();
+        const finish=()=>{image.removeEventListener('load',finish);image.removeEventListener('error',finish);clearTimeout(timer);resolve();};
+        const timer=setTimeout(finish,20000);
+        image.addEventListener('load',finish);
+        image.addEventListener('error',finish);
+      });
+      if(image.naturalWidth)break;
+    }
   }));
   return taskArtPromise;
 }

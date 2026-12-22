@@ -27,8 +27,19 @@ let loadPromise
 
 async function loadEffectImage(file) {
   const image = new Image()
-  image.src = new URL(`./order-effect-art/${file}`, import.meta.url).href
-  await image.decode()
+  const src = new URL(`./order-effect-art/${file}`, import.meta.url).href
+  image.__bootSrc = src
+  for (let attempt = 0; attempt < 3; attempt++) {
+    image.src = attempt ? src + (src.includes('?') ? '&' : '?') + 'retry=' + attempt : src
+    await new Promise(resolve => {
+      if (image.complete && image.naturalWidth) return resolve()
+      const finish = () => { image.removeEventListener('load', finish); image.removeEventListener('error', finish); clearTimeout(timer); resolve() }
+      const timer = setTimeout(finish, 20000)
+      image.addEventListener('load', finish)
+      image.addEventListener('error', finish)
+    })
+    if (image.naturalWidth) return image
+  }
   return image
 }
 

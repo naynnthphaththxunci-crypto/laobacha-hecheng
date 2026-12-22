@@ -18,13 +18,82 @@ export function loadOrderGuest(number) {
   const directory = number === 0 ? './watermelon-art'
     : number === 'pointing' ? './watermelon-art/pointing'
     : `./order-guest-art/${number}`
+  const waitImage = image => new Promise(resolve => {
+    if (image.complete && image.naturalWidth) {
+      resolve()
+      return
+    }
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      image.removeEventListener('load', finish)
+      image.removeEventListener('error', finish)
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(finish, 20000)
+    image.addEventListener('load', finish)
+    image.addEventListener('error', finish)
+  })
+  const fetchBlob = async url => {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null
+    let timer = setTimeout(() => controller?.abort(), 20000)
+    const bump = () => { clearTimeout(timer); timer = setTimeout(() => controller?.abort(), 20000) }
+    try {
+      const response = await fetch(url, { cache: 'default', credentials: 'same-origin', signal: controller?.signal })
+      bump()
+      if (!response.ok) throw Error(String(response.status))
+      if (!response.body || typeof response.body.getReader !== 'function') return await response.blob()
+      const reader = response.body.getReader()
+      const chunks = []
+      while (true) {
+        const result = await reader.read()
+        if (result.done) break
+        bump()
+        chunks.push(result.value)
+      }
+      return new Blob(chunks)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  const loadImage = async image => {
+    const src = image.__bootSrc || image.src
+    const canFetch = typeof fetch === 'function' && /^https?:/i.test(src || '')
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (image.complete && image.naturalWidth) return image
+      try {
+        if (canFetch) {
+          const url = attempt ? (() => { try { const next = new URL(src, location.href); next.searchParams.set('retry', String(attempt)); return next.href } catch { return src } })() : src
+          const blob = await fetchBlob(url)
+          image.src = URL.createObjectURL(blob)
+        } else if (attempt > 0) {
+          image.src = src
+        } else if (!image.src) {
+          image.src = src
+        }
+        await waitImage(image)
+        if (image.naturalWidth) return image
+      } catch {
+        if (!image.src) image.src = src
+        await waitImage(image)
+        if (image.naturalWidth) return image
+      }
+    }
+    return image
+  }
   asset.promise = Promise.all(Object.entries(sequences).map(async ([name, sequence]) => {
     const images = sequence.files.map(file => {
       const image = new Image()
-      image.src = new URL(`${directory}/${file}`, import.meta.url).href
+      image.__bootSrc = new URL(`${directory}/${file}`, import.meta.url).href
       return image
     })
-    await Promise.all(images.map(image => image.decode()))
+    const pending = images.slice()
+    const workers = Array.from({ length: Math.min(4, pending.length) }, async () => {
+      while (pending.length) await loadImage(pending.shift())
+    })
+    await Promise.all(workers)
     return [name, images]
   })).then(sheets => {
     asset.sheets = Object.fromEntries(sheets)

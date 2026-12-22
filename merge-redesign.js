@@ -12,7 +12,7 @@ const assets = [
 export const mergeSkin = new Map(assets.map(name => {
   const image = new Image();
   const file = name === 'order-coin' ? 'order-reward-coin' : name;
-  image.src = new URL('./merge-redesign/' + file + '.png', import.meta.url).href;
+  image.__bootSrc = new URL('./merge-redesign/' + file + '.png', import.meta.url).href;
   return [name, image];
 }));
 export function paintSkin(ctx, name, box) {
