@@ -830,12 +830,12 @@ if (typeof Image === 'function') {
   for (const name of Object.keys(layout)) {
     if (earlierJieNiPortraits.has(name)) continue
     const image = new Image()
-    const extension = name === 'kitchen' || name.startsWith('watermelon-guide-') ? 'png' : 'webp'
+    const extension = 'webp'
     const version = name.startsWith('line-') ? '?v=story04-66' : /^chapter6-\d+-portrait$/.test(name) ? '?v=story10-69' : /^shop-(cash|energy|free|success-item)$/.test(name) ? '?v=pieces-88' : ''
     image.__bootSrc = renamedDialogue[name]?.body
       ? new URL('./onboarding-art/task-guide-blank.webp', import.meta.url).href
       : renamedDialogue[name]
-      ? new URL(`./merge-redesign/${name}.png`, import.meta.url).href
+      ? new URL(`./merge-redesign/${name}.webp`, import.meta.url).href
       : new URL(`./onboarding-art/${name}.${extension}${version}`, import.meta.url).href
     art.set(name, image)
   }
@@ -845,7 +845,7 @@ export function onboardingArtImages() {
   return [...art.values()]
 }
 export const storyFontReady = typeof FontFace === 'function'
-  ? new FontFace('975 Maru', `url(${new URL('./onboarding-art/975MaruSC-Medium.ttf', import.meta.url).href})`)
+  ? new FontFace('975 Maru', `url(${new URL('./onboarding-art/975MaruSC-Medium.woff2', import.meta.url).href})`)
     .load().then(face => document.fonts.add(face)).catch(console.error)
   : Promise.resolve();
 

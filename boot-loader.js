@@ -1,16 +1,15 @@
 (function () {
   var startedAt = Date.now();
-  var scriptBase = 0.62;
+  var scriptBase = 0.55;
   var mediaFiles = [
-    { url: './ui-media-0.js', size: 11399564 },
-    { url: './ui-media-1.js', size: 10378056 },
-    { url: './ui-media-2.js', size: 10323265 },
-    { url: './ui-media-3.js', size: 10118812 },
-    { url: './ui-media-4.js', size: 11928460 },
-    { url: './ui-media-5.js', size: 10208971 }
+    { url: './ui-media-0.js', size: 4769 },
+    { url: './ui-media-1.js', size: 83 },
+    { url: './ui-media-2.js', size: 105 },
+    { url: './ui-media-3.js', size: 83 },
+    { url: './ui-media-4.js', size: 415 },
+    { url: './ui-media-5.js', size: 2340 }
   ];
   var gameFiles = [
-    './playtest.js',
     './hainan-orders.js',
     './watermelon-guest.js',
     './merge-redesign.js',
@@ -136,7 +135,7 @@
     var packs = new Array(mediaFiles.length);
     var nextIndex = 0;
     var active = 0;
-    var limit = 2;
+    var limit = 6;
 
     function report() {
       var got = 0;
@@ -182,8 +181,19 @@
     var done = 0;
     var nextIndex = 0;
     var active = 0;
-    var limit = 6;
+    var limit = 8;
+    var loaded = gameFiles.map(function () { return 0; });
+    var totals = gameFiles.map(function () { return 1; });
     return new Promise(function (resolve, reject) {
+      function report() {
+        var got = 0;
+        var all = 0;
+        for (var i = 0; i < loaded.length; i++) {
+          got += loaded[i];
+          all += Math.max(totals[i], loaded[i], 1);
+        }
+        onProgress(all ? got / all : done / gameFiles.length);
+      }
       function launch() {
         if (nextIndex >= gameFiles.length && active === 0) {
           onProgress(1);
@@ -191,17 +201,23 @@
           return;
         }
         while (active < limit && nextIndex < gameFiles.length) {
-          (function (url) {
+          (function (index) {
             active += 1;
+            var url = gameFiles[index];
             fetchWithRetry(url).then(function (response) {
-              return response.arrayBuffer();
+              return readBody(response, 0, function (received, total) {
+                loaded[index] = received;
+                totals[index] = Math.max(total, received, 1);
+                report();
+              });
             }).then(function () {
               done += 1;
-              onProgress(done / gameFiles.length);
+              loaded[index] = Math.max(loaded[index], totals[index]);
+              report();
               active -= 1;
               launch();
             }).catch(reject);
-          })(gameFiles[nextIndex++]);
+          })(nextIndex++);
         }
       }
       launch();
@@ -233,7 +249,7 @@
         if (event.lengthComputable && event.total > 0) {
           setProgress(0.03 + 0.47 * (event.loaded / event.total));
         } else if (event.loaded) {
-          setProgress(Math.min(0.45, 0.03 + event.loaded / 140000000));
+          setProgress(Math.min(0.45, 0.03 + event.loaded / 2000000));
         }
       };
       xhr.onload = function () {
@@ -262,15 +278,15 @@
     setProgress(0.02);
     window.__BOOT_ASSET_BASE__ = scriptBase;
     return loadMediaPacks(function (ratio) {
-      setProgress(0.02 + 0.52 * ratio);
+      setProgress(0.02 + 0.10 * ratio);
     }).then(function (packs) {
       window.__UI_MEDIA__ = packs;
-      setProgress(0.55);
+      setProgress(0.13);
       return warmGameFiles(function (ratio) {
-        setProgress(0.55 + 0.06 * ratio);
+        setProgress(0.13 + 0.42 * ratio);
       });
     }).then(function () {
-      setProgress(0.62);
+      setProgress(0.55);
       return import('./playtest.js');
     });
   }

@@ -45,8 +45,8 @@ async function loadEffectImage(file) {
 
 export function loadOrderEffects() {
   loadPromise ??= Promise.allSettled([
-    loadEffectImage('ready-back-04.jpg').then(image => { readyBack = image }),
-    loadEffectImage('ready-button.png').then(image => { readyButton = image }),
+    loadEffectImage('ready-back-04.webp').then(image => { readyBack = image }),
+    loadEffectImage('ready-button.webp').then(image => { readyButton = image }),
     Promise.all(orderEffects.front.files.map(loadEffectImage)).then(images => { frontSheets = images }),
   ]).then(results => {
     for (const result of results) {

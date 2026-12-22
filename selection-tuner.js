@@ -8,7 +8,7 @@ const speed = document.querySelector('#speed')
 const status = document.querySelector('#status')
 const frame = new Image()
 const piece = new Image()
-frame.src = art[67]
+frame.src = art[65]
 piece.src = './paper-crate/5.webp'
 
 let settings = loadSelectionMotion()
