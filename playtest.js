@@ -3233,9 +3233,6 @@ function bootProgressReporter(){
 }
 function preloadDeferredArt(){
   const later=[
-    ...mergeArtBootImages(),
-    ...resourceArtImages(),
-    ...ua(),
     ...Hb(),
     ...loadPlayerArt(),
     ...loadCrateArt(),
@@ -3258,9 +3255,14 @@ async function qb(e){let t=document.querySelector(`#boot`);if(!(t instanceof HTM
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     finishBoot();
     pe();
-    preloadDeferredArt();
-    loadMergeArt().catch(()=>{});
-    loadOrderGuest(0);
+    Promise.resolve()
+      .then(()=>loadImagesPooled([...mergeArtBootImages(),...resourceArtImages(),...ua()], null, 6))
+      .then(()=>loadMergeArt())
+      .catch(()=>{})
+      .then(()=>{
+        preloadDeferredArt();
+        loadOrderGuest(0);
+      });
   }));
 }).catch(error=>{
   console.error(error);
