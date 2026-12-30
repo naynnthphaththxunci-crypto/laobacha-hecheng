@@ -1,6 +1,6 @@
 /* Offline cache for GitHub Pages under /laobacha-hecheng/.
    Bump CACHE_VERSION when a published build must drop old files immediately. */
-const CACHE_VERSION = 'laobacha-pwa-v1';
+const CACHE_VERSION = 'laobacha-pwa-v2';
 const CACHE_NAME = CACHE_VERSION;
 
 const PRECACHE = [

@@ -1608,6 +1608,36 @@ function drawStaticGuests(env, onlyIndex){
   }
   ctx.restore();
 }
+const ARCADE_ART_WIDTH = 1634;
+const ARCADE_WOOD_HEIGHT = 1707;
+const layerCaches = {
+  boardRoom: { canvas: null, key: '' },
+  boardFloor: { canvas: null, key: '' },
+  boardCrates: { canvas: null, key: '' },
+  houseMap: { canvas: null, key: '' },
+  kitchen: { canvas: null, key: '' },
+};
+function canvasDrawDpr(ctx) {
+  return Math.max(1, Math.abs(ctx.getTransform().a) || 1);
+}
+function ensureLayerCanvas(slot, cssW, cssH, dpr) {
+  const width = Math.max(1, Math.round(cssW * dpr));
+  const height = Math.max(1, Math.round(cssH * dpr));
+  if (!slot.canvas) slot.canvas = document.createElement('canvas');
+  if (slot.canvas.width !== width || slot.canvas.height !== height) {
+    slot.canvas.width = width;
+    slot.canvas.height = height;
+    slot.key = '';
+  }
+  const layer = slot.canvas.getContext('2d');
+  layer.setTransform(dpr, 0, 0, dpr, 0, 0);
+  layer.imageSmoothingEnabled = true;
+  layer.imageSmoothingQuality = 'medium';
+  return layer;
+}
+function blitCachedLayer(ctx, slot, cssW, cssH) {
+  ctx.drawImage(slot.canvas, 0, 0, cssW, cssH);
+}
 function paintArcadeRoom(ctx,frame) {
   const fit=frame.mergeFit;
   const image=mergeSkin.get('arcade-room');
@@ -1617,13 +1647,14 @@ function paintArcadeRoom(ctx,frame) {
   // Follow the framing of the archway in the two PSDs with a uniform source scale.
   const zoom=.855+.145*fit.wide;
   const unit=fit.scale*zoom;
-  const left=228*(1-fit.wide);
-  const top=Math.max(0,143+22*fit.wide-fit.top/unit);
-  const sourceWidth=Math.min(image.naturalWidth-left,fit.width/unit);
-  const sourceHeight=Math.min(image.naturalHeight-top,frame.counter.y/unit);
+  const artScale=image.naturalWidth/ARCADE_ART_WIDTH;
+  const left=228*(1-fit.wide)*artScale;
+  const top=Math.max(0,(143+22*fit.wide-fit.top/unit)*artScale);
+  const sourceWidth=Math.min(image.naturalWidth-left,fit.width/unit*artScale);
+  const sourceHeight=Math.min(image.naturalHeight-top,frame.counter.y/unit*artScale);
   ctx.drawImage(image,left,top,sourceWidth,sourceHeight,fit.left,0,fit.width,frame.counter.y);
 }
-function paintArcadeCounter(ctx,frame) {
+function paintArcadeWoodAndCounter(ctx,frame) {
   const {mergeFit:fit,counter}=frame;
   const wood=mergeSkin.get('arcade-wood');
   const usableBottom=frame.dock.y+frame.dock.h;
@@ -1631,21 +1662,95 @@ function paintArcadeCounter(ctx,frame) {
   const woodTop=counter.y+counter.h-8*fit.scale;
   const woodHeight=usableBottom-woodTop;
   if (wood?.naturalWidth) {
-    const sourceHeight=Math.min(wood.naturalHeight,woodHeight/fit.scale);
-    const sourceWidth=fit.designWidth;
+    const sx=wood.naturalWidth/ARCADE_ART_WIDTH;
+    const sy=wood.naturalHeight/ARCADE_WOOD_HEIGHT;
+    const sourceWidth=fit.designWidth*sx;
+    const sourceHeight=Math.min(wood.naturalHeight,woodHeight/fit.scale*sy);
     ctx.drawImage(wood,(wood.naturalWidth-sourceWidth)/2,wood.naturalHeight-sourceHeight,
       sourceWidth,sourceHeight,fit.left,woodTop,fit.width,woodHeight);
   } else paintSkin(ctx,'wood',{x:fit.left,y:woodTop,w:fit.width,h:woodHeight});
 
   const surface=mergeSkin.get('arcade-counter');
   if (surface?.naturalWidth) {
-    ctx.drawImage(surface,(surface.naturalWidth-fit.designWidth)/2,0,fit.designWidth,surface.naturalHeight,
+    const sourceWidth=surface.naturalWidth*(fit.designWidth/ARCADE_ART_WIDTH);
+    ctx.drawImage(surface,(surface.naturalWidth-sourceWidth)/2,0,sourceWidth,surface.naturalHeight,
       counter.x,counter.y,counter.w,counter.h);
   } else paintSkin(ctx,'counter',counter);
 }
+function paintBoardSurface(ctx,frame) {
+  const board=frame.boardArt;
+  const border=4*T(frame.board);
+  $(ctx,'boardSurface',{x:board.x-border,y:board.y-border,w:board.w+2*border,h:board.h+2*border});
+}
+function paintArcadeRoomCached(ctx,frame) {
+  const dpr=canvasDrawDpr(ctx);
+  const image=mergeSkin.get('arcade-room');
+  const fallback=mergeSkin.get('dining-room');
+  const key=[frame.w,frame.h,dpr,frame.mergeFit?.left,frame.mergeFit?.width,frame.mergeFit?.scale,
+    frame.mergeFit?.wide,frame.mergeFit?.top,frame.mergeFit?.designWidth,frame.counter?.y,
+    image?.naturalWidth||0,fallback?.naturalWidth||0].join('|');
+  const slot=layerCaches.boardRoom;
+  if (slot.key!==key) {
+    const layer=ensureLayerCanvas(slot,frame.w,frame.h,dpr);
+    layer.clearRect(0,0,frame.w,frame.h);
+    paintArcadeRoom(layer,frame);
+    slot.key=key;
+  }
+  blitCachedLayer(ctx,slot,frame.w,frame.h);
+}
+function paintArcadeFloorCached(ctx,frame) {
+  const dpr=canvasDrawDpr(ctx);
+  const wood=mergeSkin.get('arcade-wood');
+  const surface=mergeSkin.get('arcade-counter');
+  const boardSurface=H_('boardSurface');
+  const key=[frame.w,frame.h,dpr,frame.mergeFit?.left,frame.mergeFit?.width,frame.mergeFit?.scale,
+    frame.mergeFit?.designWidth,frame.counter?.x,frame.counter?.y,frame.counter?.w,frame.counter?.h,
+    frame.dock?.y,frame.dock?.h,frame.boardArt?.x,frame.boardArt?.y,frame.boardArt?.w,frame.boardArt?.h,
+    wood?.naturalWidth||0,surface?.naturalWidth||0,boardSurface?.naturalWidth||0].join('|');
+  const slot=layerCaches.boardFloor;
+  if (slot.key!==key) {
+    const layer=ensureLayerCanvas(slot,frame.w,frame.h,dpr);
+    layer.clearRect(0,0,frame.w,frame.h);
+    paintArcadeWoodAndCounter(layer,frame);
+    paintBoardSurface(layer,frame);
+    slot.key=key;
+  }
+  blitCachedLayer(ctx,slot,frame.w,frame.h);
+}
+function paintArcadeCounter(ctx,frame) {
+  paintArcadeWoodAndCounter(ctx,frame);
+}
+function crateBreakHopping(fx, row, col, now) {
+  return !!fx.crateBreaks?.some(spot => spot.row === row && spot.col === col && !spot.half && now - spot.at < crateHopMs);
+}
+function paintStaticCrateCovers(ctx, frame, state, fx, now) {
+  for (let row = 0; row < 9; row++) for (let col = 0; col < 7; col++) {
+    const lock = V(state, row, col);
+    if (!lock || state.board[row][col] || lock.cover === 'gift' || lock.veil === 'half') continue;
+    if (crateBreakHopping(fx, row, col, now)) continue;
+    const art = oe(frame.board, T(frame.board), row, col);
+    drawCrateCover(ctx, crateCoverBox(art), row, col, false);
+  }
+}
+function paintStaticCrateCoversCached(ctx, frame, state, fx, now) {
+  const dpr = canvasDrawDpr(ctx);
+  const locks = (state.locks || []).map(lock => `${lock.row},${lock.col},${lock.cover || ''},${lock.veil || ''},${state.board[lock.row]?.[lock.col] ? 1 : 0}`).join(';');
+  const hopping = (fx.crateBreaks || []).filter(spot => !spot.half && now - spot.at < crateHopMs)
+    .map(spot => `${spot.row},${spot.col}`).join(';');
+  const key = [frame.w, frame.h, dpr, frame.board?.x, frame.board?.y, frame.board?.cell, locks, hopping].join('|');
+  const slot = layerCaches.boardCrates;
+  if (slot.key !== key) {
+    const layer = ensureLayerCanvas(slot, frame.w, frame.h, dpr);
+    layer.clearRect(0, 0, frame.w, frame.h);
+    paintStaticCrateCovers(layer, frame, state, fx, now);
+    slot.key = key;
+  }
+  blitCachedLayer(ctx, slot, frame.w, frame.h);
+  return true;
+}
 function dy(env){
   const {ctx,frame}=env;
-  paintArcadeRoom(ctx,frame);
+  paintArcadeRoomCached(ctx,frame);
   drawStaticGuests(env);
   const guide=env.fx.watermelonGuide;
   const energyOverlay=frame.energyEmptyGuide||env.modal==='energy';
@@ -1653,16 +1758,13 @@ function dy(env){
     drawOnboardingDialogue(ctx,frame,'watermelon-guide',env.realNow-guide.startedAt,undefined,
       face=>drawPointingGuest(ctx,guide,face,env.realNow));
   }
-  paintArcadeCounter(ctx,frame);
+  paintArcadeFloorCached(ctx,frame);
   const showTeaRewardGuide = !energyOverlay && frame.hideOrdersForTeaReward && !Ff(env.state) && !env.curtain
     && !env.chain && !env.modal && !env.profile && !env.warehouse && !frame.showTuner && !frame.showHelp;
   env.teaRewardGuide = showTeaRewardGuide && frame.rewardTray.w && starterTeaInTray(env.state);
   if(showTeaRewardGuide)paintEmptyOrderGuide(ctx,frame,true);
   env.emptyOrderGuide = !frame.hideOrdersForTeaReward && showEmptyOrderGuide(env);
   if (env.emptyOrderGuide && !frame.hammer.enlarged) paintEmptyOrderGuide(ctx,frame);
-  const board=frame.boardArt;
-  const border=4*T(frame.board);
-  $(ctx,'boardSurface',{x:board.x-border,y:board.y-border,w:board.w+2*border,h:board.h+2*border});
   paintSkin(ctx,'stash',scaleBox(frame.pendingBtn,dockButtonScale(env.fx,'pending',env.realNow)));
   paintSkin(ctx,'build',scaleBox(frame.houseBtn,dockButtonScale(env.fx,'house',env.realNow)));
   fy(env);
@@ -2089,6 +2191,7 @@ function boardHintOffsets(env) {
 
 }
 function Ay(e){let{ctx:t,frame:n,state:r,cfg:i,realNow:a,animNow:o,fx:s}=e;if(n.board.cell<=0)return;
+const crateCacheReady=n.mode==='board'&&paintStaticCrateCoversCached(t,n,r,s,a);
 const hintOffsets = boardHintOffsets(e);
 const shifted = (box, offset) => offset ? { ...box, x: box.x + offset.x, y: box.y + offset.y } : box;
 const readyCells=n.hideOrdersForTeaReward?new Set():orderReadyCells(r,s.readyOrders);
@@ -2103,7 +2206,7 @@ if(preview)drawMergePreview(t,_,Math.max(0,a-preview.birth),mergePreviewOpacity(
       const piece=gy(x)??Ty(x);
       if(piece)paintBoardPiece(t,i,piece,shifted(_,offset),shifted(art,offset),1,a,false);
     }
-    drawCrateCover(t,crateCoverBox(art),d,g,half);
+    if (half || !crateCacheReady) drawCrateCover(t,crateCoverBox(art),d,g,half);
   }
 }if(m.has(v)){let e=Math.max(0,Math.min(1,i.economy.lockPulse||0)),n=.5+.5*Math.sin(a/540);t.lineWidth=2.4+e*2.4*n,t.strokeStyle=`rgba(44,122,88,${.55+.4*e*n})`,X(t,_.x+2,_.y+2,_.w-4,_.h-4,6),t.stroke()}continue}if(!S||l.has(v))continue;let C=s.pops.find(e=>e.row===d&&e.col===g&&(!e.merge||e.resultUid===S.uid)),w=C?(C.merge?mergePose(o-C.birth,C.motion).resultScale:_e(o-C.birth,C.dur)):1;if(C&&!C.merge){let e=o-C.birth,n=Math.max(0,1-e/160);n>0&&(t.beginPath(),t.fillStyle=`rgba(255,250,243,${n*.7})`,t.arc(_.x+_.w/2,_.y+_.h*.4,_.w*.28,0,Math.PI*2),t.fill())}const tap = s.pieceTaps.get(S.uid)
 const producer = S.kind === 'producer'
@@ -2567,12 +2670,14 @@ function kitchenArrow(frame, now) {
 }
 // Each cleared region uses polygon vertices in the original 3840 × 2880 PNG.
 const houseCleanupRegions = [];
+const HOUSE_MAP_AUTHORED_WIDTH = 3840;
 let cleanHouseMap;
 function drawHouseMap(ctx, width, height, camera, state) {
   const oldMap = hainanImages.get('house-map-old');
   if (!oldMap?.naturalWidth) return;
   const map = houseMapBounds;
   const origin = E_(width, height, camera, map.x, map.y);
+  const polyScale = oldMap.naturalWidth / HOUSE_MAP_AUTHORED_WIDTH;
   ctx.save();
   ctx.translate(origin.x, origin.y);
   ctx.scale(map.w * camera.scale / oldMap.naturalWidth, map.h * camera.scale / oldMap.naturalHeight);
@@ -2586,8 +2691,8 @@ function drawHouseMap(ctx, width, height, camera, state) {
     if (!cleanHouseMap.naturalWidth) break;
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(...polygon[0]);
-    for (const point of polygon.slice(1)) ctx.lineTo(...point);
+    ctx.moveTo(polygon[0][0] * polyScale, polygon[0][1] * polyScale);
+    for (const point of polygon.slice(1)) ctx.lineTo(point[0] * polyScale, point[1] * polyScale);
     ctx.closePath();
     ctx.clip();
     ctx.drawImage(cleanHouseMap, 0, 0);
@@ -2595,20 +2700,65 @@ function drawHouseMap(ctx, width, height, camera, state) {
   }
   ctx.restore();
 }
+function drawHouseMapCached(ctx, width, height, camera, state) {
+  const oldMap = hainanImages.get('house-map-old');
+  if (!oldMap?.naturalWidth) {
+    drawHouseMap(ctx, width, height, camera, state);
+    return;
+  }
+  const dpr = canvasDrawDpr(ctx);
+  const cleanup = houseCleanupRegions
+    .filter(({ taskId }) => state.tasksDone.includes(taskId))
+    .map(({ taskId }) => taskId)
+    .join(',');
+  const key = [width, height, dpr, camera.x.toFixed(2), camera.y.toFixed(2), camera.scale.toFixed(4),
+    oldMap.naturalWidth, cleanHouseMap?.naturalWidth || 0, cleanup].join('|');
+  const slot = layerCaches.houseMap;
+  if (slot.key !== key) {
+    const layer = ensureLayerCanvas(slot, width, height, dpr);
+    layer.clearRect(0, 0, width, height);
+    drawHouseMap(layer, width, height, camera, state);
+    slot.key = key;
+  }
+  blitCachedLayer(ctx, slot, width, height);
+}
 function db(e,t,n){!t||(t.naturalWidth||0)<=0||n.w<=0||n.h<=0||e.drawImage(t,n.x,n.y,n.w,n.h)}function paintKitchen(ctx,frame,box){
   // 主页面.psd layer 22, 90° drop shadow, 6 px offset and blur.
-  const scale=box.w/194*ctx.getTransform().a;
-  ctx.save();
-  ctx.shadowColor='rgba(50,37,19,.6)';
-  ctx.shadowBlur=6*scale;
-  ctx.shadowOffsetY=6*scale;
-  paintOnboarding(ctx,frame,'kitchen',box);
-  ctx.restore();
+  const dpr=canvasDrawDpr(ctx);
+  const scale=box.w/194*dpr;
+  const pad=Math.ceil(10+8*box.w/194);
+  const cssW=Math.ceil(box.w+pad*2);
+  const cssH=Math.ceil(box.h+pad*2+6*box.w/194);
+  const key=[box.w.toFixed(2),box.h.toFixed(2),dpr,cssW,cssH,onboardingImage('kitchen')?1:0].join('|');
+  const slot=layerCaches.kitchen;
+  if (slot.key!==key) {
+    const layer=ensureLayerCanvas(slot,cssW,cssH,dpr);
+    layer.clearRect(0,0,cssW,cssH);
+    layer.save();
+    layer.shadowColor='rgba(50,37,19,.6)';
+    layer.shadowBlur=6*scale;
+    layer.shadowOffsetY=6*scale;
+    paintOnboarding(layer,frame,'kitchen',{x:pad,y:pad,w:box.w,h:box.h});
+    layer.restore();
+    slot.key=key;
+    slot.pad=pad;
+    slot.cssW=cssW;
+    slot.cssH=cssH;
+  }
+  if (slot.canvas) ctx.drawImage(slot.canvas, box.x-slot.pad, box.y-slot.pad, slot.cssW, slot.cssH);
+  else {
+    ctx.save();
+    ctx.shadowColor='rgba(50,37,19,.6)';
+    ctx.shadowBlur=6*scale;
+    ctx.shadowOffsetY=6*scale;
+    paintOnboarding(ctx,frame,'kitchen',box);
+    ctx.restore();
+  }
 }
 function fb(e){
   let {ctx:t,frame:n,state:r,realNow:a}=e,o=ce(n);
   const kitchen=scaleBox(onboardingBox(n,'kitchen'),buildingRewardScale(e.fx,a)*dockButtonScale(e.fx,'kitchen',a));
-  drawHouseMap(t,n.w,n.h,e.cam,r);
+  drawHouseMapCached(t,n.w,n.h,e.cam,r);
   paintStoryNotebook(t,homeNotebookBox(n),true,n.storyReady,a);
   paintKitchen(t,n,kitchen);
   fy(e);
@@ -4098,7 +4248,7 @@ if(c==='board'&&!Ff(n)&&!d&&!E&&!p&&!profileDraft&&!warehouse&&!n.levelRewardGui
   T=0;ne=null;O=N();
   A();
 }
-updateShop(r);c===`house`?ve():_=!1;let m=renderContext;if(m&&!m.isContextLost?.()){let i=e.dpr||1;m.setTransform(i,0,0,i,0,0),m.imageSmoothingEnabled=!0,m.imageSmoothingQuality=`high`,Xv({ctx:m,frame:O,state:n,cfg:t,realNow:r,animNow:o,fx:a,cam:g,modal:f,hintText:``,selected:w,selectedAt:te,orderFocus:re,chain:E,showMergeHint:n.phase==='play'&&!Ff(n)&&!n.teaGuide&&(!n.levelRewardGuide||n.levelRewardGuide==='merge')&&!p&&se.size===0&&r-ie>Math.min(2200,t.economy.idleHintMs),curtain:d?{progress:Pe(r)}:null,confirmReset:h,settingsOpen:l,settingsAt:u,profile:profileDraft,warehouse})}v&&r-y>500&&A(),e.raf(Re)};if(!r)A();e.raf(Re),globalThis.__JIANGNAN__={get state(){return n},setView(e){c=e,O=N()},setOrderScroll(e){T=e,O=N()},select(e,t){I(e,t)},get selectedAt(){return te},drop(e,r){return lp(n,e,r,t)},produce(r,i){return zf(n,{row:r,col:i},t,Math.random,e.now())},get cfg(){return t},get frame(){return O},get view(){return c},get fx(){return a},cellCenter(e,t){return K(O,e,t)},orders(){return O.orders},hand(){return null},hotspot(){return O.hotspot},storyMarker(){return storyMarkerBox(O,n,t,g)},skip(){return O.skip.w>0?O.skip:O.sheetSkip},mute(){return O.muteBtn},audioTrace(){return s.trace()},film(){return d_().status()},audioReady(){return s.whenReady()},buttons(){return{house:O.houseBtn,back:O.backBtn,build:O.buildBtn,sheet:O.sheetBtn,tune:O.tuneBtn,pending:O.pendingBtn}},curtainReady(){return Te()},curtainAt(t){d=t==null?null:{to:c===`board`?`house`:`board`,started:e.now(),freeze:t}},pump(){Ip(n,t,i)},openChain(entry){showPiecePanel(entry);j()},chainPopup(){return E?_v(O,t,n,E):null},startCurtain(e){Ne(e)},get curtain(){return d}}}var Pb=previewArt5[102],Fb=null;function Ib(e,t){let n=globalThis;return!n.document||typeof n.Image!=`function`?null:(e||(e=new n.Image,A(e,t)),e)}function Lb(){return Fb=Ib(Fb,Pb),Fb}var Rb={ruyue:previewArt5[103],zhao:previewArt5[104],liu:previewArt5[105]},zb=new Map;function Bb(){let e=globalThis;return e.wx?.createImage?e.wx.createImage():typeof e.Image==`function`?new e.Image:null}function Vb(e){if(!e)return null;let t=Rb[e];if(!t)return null;let n=zb.get(t);if(n)return n;let r=Bb();return r?(A(r,globalThis.wx&&t.startsWith(`./`)?t.slice(2):t),zb.set(t,r),r):null}function Hb(){let e=globalThis.HTMLImageElement;if(!e)return[];let t=[];for(let n of Object.keys(Rb)){let r=Vb(n);r instanceof e&&t.push(r)}return t}function Ub(){return[]}function Wb(image){
+updateShop(r);c===`house`?ve():_=!1;let m=renderContext;if(m&&!m.isContextLost?.()){let i=e.dpr||1;m.setTransform(i,0,0,i,0,0),m.imageSmoothingEnabled=!0,m.imageSmoothingQuality=i<=1.5?`medium`:`high`,Xv({ctx:m,frame:O,state:n,cfg:t,realNow:r,animNow:o,fx:a,cam:g,modal:f,hintText:``,selected:w,selectedAt:te,orderFocus:re,chain:E,showMergeHint:n.phase==='play'&&!Ff(n)&&!n.teaGuide&&(!n.levelRewardGuide||n.levelRewardGuide==='merge')&&!p&&se.size===0&&r-ie>Math.min(2200,t.economy.idleHintMs),curtain:d?{progress:Pe(r)}:null,confirmReset:h,settingsOpen:l,settingsAt:u,profile:profileDraft,warehouse})}v&&r-y>500&&A(),e.raf(Re)};if(!r)A();e.raf(Re),globalThis.__JIANGNAN__={get state(){return n},setView(e){c=e,O=N()},setOrderScroll(e){T=e,O=N()},select(e,t){I(e,t)},get selectedAt(){return te},drop(e,r){return lp(n,e,r,t)},produce(r,i){return zf(n,{row:r,col:i},t,Math.random,e.now())},get cfg(){return t},get frame(){return O},get view(){return c},get fx(){return a},cellCenter(e,t){return K(O,e,t)},orders(){return O.orders},hand(){return null},hotspot(){return O.hotspot},storyMarker(){return storyMarkerBox(O,n,t,g)},skip(){return O.skip.w>0?O.skip:O.sheetSkip},mute(){return O.muteBtn},audioTrace(){return s.trace()},film(){return d_().status()},audioReady(){return s.whenReady()},buttons(){return{house:O.houseBtn,back:O.backBtn,build:O.buildBtn,sheet:O.sheetBtn,tune:O.tuneBtn,pending:O.pendingBtn}},curtainReady(){return Te()},curtainAt(t){d=t==null?null:{to:c===`board`?`house`:`board`,started:e.now(),freeze:t}},pump(){Ip(n,t,i)},openChain(entry){showPiecePanel(entry);j()},chainPopup(){return E?_v(O,t,n,E):null},startCurtain(e){Ne(e)},get curtain(){return d}}}var Pb=previewArt5[102],Fb=null;function Ib(e,t){let n=globalThis;return!n.document||typeof n.Image!=`function`?null:(e||(e=new n.Image,A(e,t)),e)}function Lb(){return Fb=Ib(Fb,Pb),Fb}var Rb={ruyue:previewArt5[103],zhao:previewArt5[104],liu:previewArt5[105]},zb=new Map;function Bb(){let e=globalThis;return e.wx?.createImage?e.wx.createImage():typeof e.Image==`function`?new e.Image:null}function Vb(e){if(!e)return null;let t=Rb[e];if(!t)return null;let n=zb.get(t);if(n)return n;let r=Bb();return r?(A(r,globalThis.wx&&t.startsWith(`./`)?t.slice(2):t),zb.set(t,r),r):null}function Hb(){let e=globalThis.HTMLImageElement;if(!e)return[];let t=[];for(let n of Object.keys(Rb)){let r=Vb(n);r instanceof e&&t.push(r)}return t}function Ub(){return[]}function Wb(image){
  if(image.complete&&image.src)return Promise.resolve();
  return new Promise(resolve=>{
    const done=()=>{
