@@ -74,12 +74,12 @@ export function paintReadyOrderEffects(ctx, guest, scale, age) {
   ctx.restore()
 }
 
-export function paintReadyOrderButton(ctx, box, age) {
-  if (!readyButton) return false
-  const scale = Math.min(box.w / readyButton.naturalWidth, box.h / readyButton.naturalHeight) * readyButtonScale(age)
-  const width = readyButton.naturalWidth * scale
-  const height = readyButton.naturalHeight * scale
-  ctx.drawImage(readyButton, box.x + (box.w - width) / 2, box.y + (box.h - height) / 2, width, height)
+export function paintReadyOrderButton(ctx, box, age, sprite = readyButton) {
+  if (!sprite?.naturalWidth) return false
+  const scale = Math.min(box.w / sprite.naturalWidth, box.h / sprite.naturalHeight) * readyButtonScale(age)
+  const width = sprite.naturalWidth * scale
+  const height = sprite.naturalHeight * scale
+  ctx.drawImage(sprite, box.x + (box.w - width) / 2, box.y + (box.h - height) / 2, width, height)
   return true
 }
 

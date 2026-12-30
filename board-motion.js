@@ -31,19 +31,17 @@ export function followBoardDrag(drag, now, cellWidth) {
   [drag.y, drag.vy] = settleDragAxis(drag.y, drag.vy, drag.targetY, elapsed, decay);
 }
 
-export function mergeHandPose(age, fromX, fromY, toX, toY) {
-  const time = Math.max(0, age) % 2250;
-  const approach = ease(unit(time / 290));
-  const travel = ease(unit((time - 710) / 490));
-  const lift = ease(unit((time - 1350) / 230));
-  const opacity = approach * (1 - lift);
-  return {
-    x: mix(fromX, toX, travel),
-    y: mix(fromY, toY, travel),
-    retreat: 1 - approach + lift,
-    opacity,
-    visible: opacity > 0.01,
-  };
+export function attractionOffsets(age, from, to, cellWidth) {
+  const time = Math.max(0, age) % 1800;
+  const approach = ease(unit(time / 340));
+  const retreat = ease(unit((time - 370) / 420));
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const distance = Math.hypot(dx, dy);
+  const pull = distance ? Math.min(cellWidth * .22 / distance, .22) * (approach - retreat) : 0;
+  const x = dx * pull;
+  const y = dy * pull;
+  return [{ x, y }, { x: -x, y: -y }];
 }
 
 export { pieceTapDuration, pieceTapScale } from './piece-tap-curve.js'
@@ -88,6 +86,56 @@ export function drawAtScale(ctx, box, scale, paint) {
   } finally {
     ctx.restore()
   }
+}
+
+const pieceParticles = [
+  [.31, .51, .90], [.53, .68, .72], [.69, .54, 1],
+  [.40, .64, .68], [.62, .45, .82], [.47, .46, .72],
+  [.61, .71, .90], [.36, .73, .78],
+]
+let pieceParticleLayer
+
+export function drawPieceParticles(ctx, box, now, drawPiece) {
+  const scale = Math.max(1, Math.hypot(ctx.getTransform().a, ctx.getTransform().b))
+  const padding = box.w * .18
+  const left = box.x - padding
+  const top = box.y - padding
+  const width = Math.ceil((box.w + padding * 2) * scale)
+  const height = Math.ceil((box.h + padding * 2) * scale)
+  pieceParticleLayer ??= new OffscreenCanvas(width, height)
+  if (pieceParticleLayer.width < width) pieceParticleLayer.width = width
+  if (pieceParticleLayer.height < height) pieceParticleLayer.height = height
+
+  const layer = pieceParticleLayer.getContext('2d')
+  layer.resetTransform()
+  layer.clearRect(0, 0, pieceParticleLayer.width, pieceParticleLayer.height)
+  layer.save()
+  layer.scale(scale, scale)
+  layer.translate(-left, -top)
+  drawPiece(layer)
+  layer.globalCompositeOperation = 'source-atop'
+
+  const time = now + box.x * 13 + box.y * 7
+  for (const [index, [originX, originY, size]] of pieceParticles.entries()) {
+    const age = ((time + index * 283) % 1900) / 1900
+    const opacity = Math.sin(Math.PI * age) ** 2
+    const x = box.x + box.w * (originX + .025 * Math.sin(age * Math.PI * 2))
+    const y = box.y + box.h * (originY - .26 * age)
+    const radius = box.w * .033 * size * (.6 + opacity * .4)
+
+    layer.globalAlpha = opacity * .4
+    layer.fillStyle = '#fcb34e'
+    layer.beginPath()
+    layer.arc(x, y, radius * 1.65, 0, Math.PI * 2)
+    layer.fill()
+    layer.globalAlpha = opacity * .95
+    layer.fillStyle = '#fff8da'
+    layer.beginPath()
+    layer.arc(x, y, radius, 0, Math.PI * 2)
+    layer.fill()
+  }
+  layer.restore()
+  ctx.drawImage(pieceParticleLayer, 0, 0, width, height, left, top, width / scale, height / scale)
 }
 
 function paintStar(ctx, x, y, radius, opacity, outline = true) {

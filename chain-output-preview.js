@@ -36,6 +36,19 @@ const coin = level => product('coin',level)
 const gem = level => ({kind:'gem',tier:level})
 const energy = level => ({kind:'potion',tier:level})
 const weighted = (piece,weight,guaranteed=0) => ({piece,weight,guaranteed})
+// Consumable one-level chests: one shared definition for gameplay and the info panel.
+const consumableChests = {
+  gem:{taps:8,entries:[weighted(gem(1),55.6),weighted(gem(2),44.4)]},
+  meat:{taps:9,entries:[weighted(product('meat',2),44.4),weighted(product('meat',3),55.6)]},
+  coconut:{taps:9,entries:[weighted(product('mint',2),44.4),weighted(product('mint',3),55.6)]},
+  picnic:{taps:16,entries:[
+    weighted(food(3),25),weighted(food(4),20),weighted(product('meat',3),5),
+    weighted(tea(3),25),weighted(tea(4),20),weighted(product('mint',3),5),
+  ]},
+  pearl:{taps:8,entries:[weighted(product('fish',3),50),weighted(product('fish',4),50)]},
+}
+export const consumableChestNames = {gem:'钻石宝箱',meat:'花生宝箱',coconut:'椰子水礼盒',picnic:'野餐篮',pearl:'珍珠宝箱'}
+export const consumableChestRewardBoxes = {gemChest:'gem',meatbox:'meat',coconutChest:'coconut',picnicChest:'picnic',pearlChest:'pearl'}
 const standardMaterials = {red:['food','bev','boat'],green:['toy','plant','bed']}
 const shopProbabilities = [
   [weighted(coin(1),40),weighted(energy(1),60)],
@@ -46,6 +59,7 @@ const shopProbabilities = [
 export const shopChestNames=['牛皮纸礼盒','薄荷铁皮盒','红金大宝箱']
 
 function chestEntries(box,tier) {
+  if(consumableChests[box])return tier===1?consumableChests[box].entries:null
   if(box==='surprise')return shopProbabilities[tier-1]
   const materials=standardMaterials[box]
   if(!materials)return null
@@ -69,6 +83,7 @@ export function chestOutputPreview(box,tier) {
 }
 
 export function configuredChestTaps(box,tier=1) {
+  if(consumableChests[box])return tier===1?consumableChests[box].taps:null
   if(standardMaterials[box])return tier===2?16:8
   return box==='surprise'?6:null
 }

@@ -4,7 +4,7 @@ import { compactOpenMs, compactCloseMs, compactPanelPose, scaleAt } from './pane
 const images = new Map();
 const assets = [
   'tutorial-arrow', 'task', ...Object.keys(profileArt),
-  ...Array.from({length:9},(_,index)=>'profile-face-'+index),
+  ...Array.from({length:18},(_,index)=>'profile-face-'+index),
 ];
 
 export function loadPlayerArt() {
@@ -63,18 +63,69 @@ export function scaleBox(box, scale) {
     w: box.w * scale, h: box.h * scale };
 }
 
-const profileColumns=[195,435,674];
-const profileRows=[1097,1334,1571];
-// Left and right edges sampled from the PSD's shared avatar and frame group mask.
+const profileColumns=[174,430,686];
+const profileRows=[1192,1427,1661,1897,2133,2368];
+// Left and right edges sampled from the current PSD's avatar group mask.
 const profileMask=[
-  [1076,262,674],[1077,223,844],[1080,204,873],[1084,192,884],
-  [1092,182,894],[1100,177,900],[1108,174,903],[1126,172,905],
-  [1176,172,906],[1276,172,907],[1376,171,907],[1476,171,906],
-  [1586,171,906],[1606,172,906],[1616,174,904],[1626,178,899],
-  [1636,186,890],[1640,192,884],[1644,203,871],[1646,219,858],
-  [1648,304,794],[1649,446,663],
+  [1160, 434, 584],
+  [1170, 186, 885],
+  [1180, 163, 911],
+  [1190, 153, 921],
+  [1200, 148, 926],
+  [1210, 144, 929],
+  [1220, 143, 931],
+  [1230, 142, 932],
+  [1240, 141, 932],
+  [1250, 141, 932],
+  [1260, 140, 933],
+  [1270, 140, 933],
+  [1280, 140, 933],
+  [1290, 139, 933],
+  [1300, 139, 934],
+  [1310, 139, 934],
+  [1320, 139, 934],
+  [1330, 139, 934],
+  [1340, 139, 934],
+  [1350, 139, 934],
+  [1360, 139, 934],
+  [1370, 139, 934],
+  [1380, 139, 934],
+  [1390, 139, 934],
+  [1400, 140, 933],
+  [1410, 140, 933],
+  [1420, 140, 933],
+  [1430, 140, 933],
+  [1440, 140, 932],
+  [1450, 140, 932],
+  [1460, 141, 932],
+  [1470, 141, 932],
+  [1480, 141, 931],
+  [1490, 141, 931],
+  [1500, 142, 931],
+  [1510, 142, 931],
+  [1520, 142, 930],
+  [1530, 143, 930],
+  [1540, 143, 930],
+  [1550, 143, 929],
+  [1560, 143, 929],
+  [1570, 144, 929],
+  [1580, 144, 928],
+  [1590, 144, 928],
+  [1600, 145, 927],
+  [1610, 145, 927],
+  [1620, 146, 926],
+  [1630, 146, 926],
+  [1640, 147, 925],
+  [1650, 148, 924],
+  [1660, 150, 923],
+  [1670, 153, 919],
+  [1680, 159, 913],
+  [1690, 168, 905],
+  [1700, 190, 884],
+  [1710, 435, 693],
+  [1711, 511, 623]
 ];
-const profileMaskBottom=1650;
+const profileMaskBottom=1712;
 
 export function profileViewportContains(layout,x,y){
   const {base}=layout;
@@ -109,18 +160,19 @@ export function profileLayout(frame, draft) {
   const base={x:(frame.w-1080*scale)/2,y:(frame.h-2340*scale)/2,scale};
   const box=(...values)=>region(base,...values);
   const art=name=>box(...profileArt[name]);
-  const clip=box(171,1076,738,profileMaskBottom-1076);
-  const maxScroll=(profileRows.at(-1)+212+14-profileMaskBottom)*scale;
-  const scroll=draft?.tab==='frames'?0:Math.max(0,Math.min(maxScroll,draft?.scroll??0));
+  const clip=box(138,1159,796,profileMaskBottom-1159);
+  // Frames fit in the viewport, but share the same elastic edge motion.
+  const maxScroll=draft?.tab==='frames'?0:(profileRows.at(-1)+220+30-profileMaskBottom)*scale;
+  const scroll=draft?.scroll??0;
   const grid=(index)=>{
-    const cell=box(profileColumns[index%3],profileRows[Math.floor(index/3)],211,212);
+    const cell=box(profileColumns[index%3],profileRows[Math.floor(index/3)],213,220);
     cell.y-=scroll;
     return cell;
   };
   return {base,box,art,clip,maxScroll,grid,close:art('surface-close'),rename:art('edit-name'),
-    save:art('profile-save'),tabs:[box(165,984,371,92),box(543,984,372,92)],
-    avatars:Array.from({length:9},(_,index)=>grid(index)),
-    frames:Array.from({length:4},(_,index)=>grid(index)),
+    save:art('profile-save'),tabs:[box(151,1009,388,140),box(543,1009,385,140)],
+    avatars:Array.from({length:18},(_,index)=>grid(index)),
+    frames:Array.from({length:6},(_,index)=>grid(index)),
     toggles:['music','effects','hint'].map(key=>art('switch-'+key+'-on'))};
 }
 
@@ -129,17 +181,14 @@ function validChoice(value,count) {
 }
 
 export function profileSettings(state) {
-  return { avatar:validChoice(state.profilePortrait,9), avatarFrame:validChoice(state.profileFrame,4),
+  return { avatar:validChoice(state.profilePortrait,18), avatarFrame:validChoice(state.profileFrame,6),
     name:state.profileName??'', effects:state.effectsOn??!state.soundMuted,
     music:state.musicOn??!state.soundMuted, hint:state.mergeHintsOn??true };
 }
 
 function drawProfilePortrait(ctx,avatar,avatarFrame,frameBox) {
-  paintPlayerArt(ctx,'profile-face-'+avatar,{
-    x:frameBox.x+frameBox.w*14/211,y:frameBox.y+frameBox.h*14/212,
-    w:frameBox.w*182/211,h:frameBox.h*181/212,
-  });
   paintPlayerArt(ctx,'profile-frame-'+avatarFrame,frameBox);
+  paintPlayerArt(ctx,'profile-face-'+avatar,frameBox);
 }
 
 const saveFrames = [[0, 1], [.22, .82], [.52, 1.12], [.77, .96], [1, 1]];
@@ -192,17 +241,17 @@ export function drawProfile(ctx,frame,state,draft,neededXp,now) {
   ctx.save();
   ctx.globalAlpha*=pose.opacity;
   shade(ctx,frame);
-  const anchor=box(540,1158,0,0);
+  const anchor=box(540,1185,0,0);
   scaleAt(ctx,anchor.x,anchor.y,pose.scale);
-  for(const name of ['surface-paper','surface-base','surface-clip','surface-close','identity']) {
+  for(const name of ['surface-paper','profile-title','surface-close','identity']) {
     paintPlayerArt(ctx,name,art(name));
   }
-  drawProfilePortrait(ctx,draft.avatar,draft.avatarFrame,box(210,632,184,184));
+  drawProfilePortrait(ctx,draft.avatar,draft.avatarFrame,box(158,624,213,220));
   paintPlayerArt(ctx,'edit-name',art('edit-name'));
-  const name=box(457,638,320,76);
+  const name=box(425,651,391,93);
   ctx.save();
-  ctx.fillStyle='#285b35';
-  ctx.font='800 '+36*scale+'px "975 Maru", sans-serif';
+  ctx.fillStyle='#68432e';
+  ctx.font='800 '+40*scale+'px "975 Maru", sans-serif';
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.fillText(draft.name||'这里是名字',name.x+name.w/2,name.y+name.h/2,name.w);
@@ -213,7 +262,7 @@ export function drawProfile(ctx,frame,state,draft,neededXp,now) {
   }
   drawProfileXp(ctx,layout,state.xp,neededXp);
   const tab=framesTab?'tab-frames':'tab-avatars';
-  for(const layer of [tab+'-art',tab+'-foot','tab-avatar-text','tab-frame-text']){
+  for(const layer of [tab+'-art']){
     paintPlayerArt(ctx,layer,art(layer));
   }
   ctx.save();
@@ -221,10 +270,9 @@ export function drawProfile(ctx,frame,state,draft,neededXp,now) {
   const cells=framesTab?layout.frames:layout.avatars;
   const selection=framesTab?draft.avatarFrame:draft.avatar;
   cells.forEach((cell,index)=>{
-    if(index===selection)paintPlayerArt(ctx,'avatar-highlight',{x:cell.x-24*scale,y:cell.y-27*scale,w:259*scale,h:267*scale});
+    if(index===selection)paintPlayerArt(ctx,'avatar-highlight',{x:cell.x-24*scale,y:cell.y-25*scale,w:261*scale,h:269*scale});
     if(framesTab)paintPlayerArt(ctx,'profile-frame-'+index,cell);
     else drawProfilePortrait(ctx,index,0,cell);
-    if(index===selection)paintPlayerArt(ctx,'avatar-check',{x:cell.x+137*scale,y:cell.y+146*scale,w:90*scale,h:66*scale});
   });
   if(!framesTab){
     const shadowY=clip.y+clip.h-23*scale;

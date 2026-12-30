@@ -1,35 +1,171 @@
-// Layer bounds on the supplied 1080 × 2340 PSDs.
+// Layer bounds on the current 1080 × 2340 个人信息 PSD.
 export const profileArt = {
-  "surface-paper": [71, 396, 938, 1346],
-  "surface-base": [71, 1126, 938, 824],
-  "surface-clip": [202, 366, 680, 223],
-  "surface-close": [897, 374, 133, 132],
-  "identity": [124, 589, 832, 376],
-  "edit-name": [790, 635, 84, 83],
-  "profile-track": [237, 853, 605, 49],
-  "profile-fill": [239, 859, 581, 39],
-  "xp-gift": [799, 835, 74, 72],
-  "xp-alert": [854, 831, 31, 33],
-  "xp-mark": [207, 840, 95, 64],
-  "switch-music-on": [431, 731, 83, 90],
-  "switch-effects-on": [542, 731, 82, 91],
-  "switch-hint-on": [651, 729, 84, 92],
-  "switch-music-off": [431, 730, 83, 91],
-  "switch-effects-off": [542, 731, 82, 90],
-  "switch-hint-off": [651, 730, 84, 90],
-  "tab-avatars-art": [153, 983, 773, 569],
-  "tab-frames-art": [154, 983, 771, 567],
-  "tab-avatars-foot": [153, 1404, 773, 268],
-  "tab-frames-foot": [154, 1398, 771, 272],
-  "tab-avatar-text": [308, 1002, 93, 45],
-  "tab-frame-text": [645, 1002, 143, 45],
-  "avatar-highlight": [171, 1070, 259, 267],
-  "avatar-check": [332, 1243, 90, 66],
-  "profile-save": [359, 1700, 362, 136],
-  "profile-frame-0": [195, 1097, 211, 212],
-  "profile-frame-1": [435, 1097, 211, 212],
-  "profile-frame-2": [674, 1097, 211, 212],
-  "profile-frame-3": [195, 1334, 211, 212],
-  "hud-star": [27, 198, 64, 62],
-  "hud-star-fill": [27, 198, 64, 62],
-}
+  "surface-paper": [
+    38,
+    343,
+    1005,
+    1683
+  ],
+  "profile-title": [
+    380,
+    426,
+    317,
+    108
+  ],
+  "surface-close": [
+    907,
+    482,
+    101,
+    101
+  ],
+  "profile-save": [
+    123,
+    1754,
+    834,
+    197
+  ],
+  "identity": [
+    106,
+    587,
+    872,
+    438
+  ],
+  "edit-name": [
+    804,
+    640,
+    123,
+    123
+  ],
+  "profile-track": [
+    206,
+    877,
+    667,
+    54
+  ],
+  "profile-fill": [
+    208,
+    883,
+    641,
+    43
+  ],
+  "xp-gift": [
+    825,
+    856,
+    83,
+    80
+  ],
+  "xp-alert": [
+    886,
+    852,
+    35,
+    36
+  ],
+  "xp-mark": [
+    172,
+    862,
+    105,
+    72
+  ],
+  "switch-music-on": [
+    420,
+    752,
+    90,
+    91
+  ],
+  "switch-effects-on": [
+    546,
+    752,
+    88,
+    91
+  ],
+  "switch-hint-on": [
+    671,
+    752,
+    89,
+    91
+  ],
+  "switch-music-off": [
+    420,
+    752,
+    89,
+    91
+  ],
+  "switch-effects-off": [
+    545,
+    752,
+    90,
+    91
+  ],
+  "switch-hint-off": [
+    671,
+    752,
+    89,
+    91
+  ],
+  "avatar-highlight": [
+    150,
+    1167,
+    261,
+    269
+  ],
+  "tab-avatars-art": [
+    113,
+    1009,
+    858,
+    740
+  ],
+  "tab-frames-art": [
+    113,
+    1008,
+    856,
+    741
+  ],
+  "profile-frame-0": [
+    174,
+    1192,
+    213,
+    220
+  ],
+  "profile-frame-1": [
+    430,
+    1192,
+    213,
+    220
+  ],
+  "profile-frame-2": [
+    686,
+    1192,
+    213,
+    220
+  ],
+  "profile-frame-3": [
+    174,
+    1427,
+    213,
+    220
+  ],
+  "profile-frame-4": [
+    430,
+    1427,
+    213,
+    220
+  ],
+  "profile-frame-5": [
+    686,
+    1427,
+    213,
+    220
+  ],
+  "hud-star": [
+    27,
+    198,
+    64,
+    62
+  ],
+  "hud-star-fill": [
+    27,
+    198,
+    64,
+    62
+  ]
+};

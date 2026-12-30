@@ -2,16 +2,16 @@
   var startedAt = Date.now();
   var scriptBase = 0.55;
   var mediaFiles = [
-    { url: './ui-media-0.js', size: 4769 },
-    { url: './ui-media-1.js', size: 83 },
-    { url: './ui-media-2.js', size: 105 },
-    { url: './ui-media-3.js', size: 83 },
-    { url: './ui-media-4.js', size: 415 },
+    { url: './ui-media-0.js', size: 4747 },
+    { url: './ui-media-1.js', size: 18 },
+    { url: './ui-media-2.js', size: 18 },
+    { url: './ui-media-3.js', size: 18 },
+    { url: './ui-media-4.js', size: 364 },
     { url: './ui-media-5.js', size: 2340 }
   ];
   var gameFiles = [
     './hainan-orders.js',
-    './watermelon-guest.js',
+    './order-guests.js',
     './merge-redesign.js',
     './merge-atmosphere.js',
     './resource-art.js',
@@ -32,6 +32,7 @@
     './board-motion.js',
     './tutorial-spotlight.js',
     './background-music.js',
+    './reward-impact-audio.js',
     './piece-art.js',
     './teapot.js',
     './hainan-art/placements.js',
@@ -41,7 +42,6 @@
     './order-effect-art/frames.js',
     './order-effect-art/ready-loops.js',
     './order-guest-art/frames.js',
-    './watermelon-art/frames.js',
     './watermelon-art/pointing/frames.js',
     './profile-layout.js',
     './piece-tap-curve.js',

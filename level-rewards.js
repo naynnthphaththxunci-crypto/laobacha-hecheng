@@ -612,6 +612,7 @@ const xpFan = [[-84,-126,.74], [87,-117,.85], [-165,10,.78], [151,24,.92], [0,10
 const rewardColors = {
   coin: ['#ffde6c', '#fff0a1', '#fffdf1'],
   energy: ['#f8dc48', '#fff778', '#ffffeb'],
+  gem: ['#77ccff', '#bbeaff', '#f3fbff'],
   xp: ['#74caff', '#aee9ff', '#f8fdff'],
 }
 const landingMs = 285
@@ -638,11 +639,15 @@ export function drawCollectedReward(ctx, frame, age, start, target, sprite, kind
 const xpLeadMs = 65
 export const storyXpFlightMs = xpLeadMs + lastArrival(xpFan) + landingMs
 
+export function storyXpArrivalCount(age) {
+  return arrivalCount(age - xpLeadMs, xpFan.length)
+}
+
 // Use the flight clock even when frames are skipped. The actual XP is granted once at the end.
 export function storyXpHud(age, amount) {
   const elapsed = age - xpLeadMs - firstArrivalMs
   if (elapsed < 0) return { credit: 0, scale: 1 }
-  const index = Math.min(xpFan.length - 1, Math.floor(elapsed / staggerMs))
+  const index = storyXpArrivalCount(age) - 1
   const since = elapsed - index * staggerMs
   const sweep = 1 - (1 - clamp(since / 55)) ** 2
   let bounce = 0
@@ -653,9 +658,16 @@ export function storyXpHud(age, amount) {
   return { credit: amount * (index + sweep) / xpFan.length, scale: 1 + bounce }
 }
 
+function arrivalCount(age, hits) {
+  return Math.min(hits, Math.max(0, Math.floor((age - firstArrivalMs) / staggerMs) + 1))
+}
+
+export function rewardArrivalCount(age) {
+  return arrivalCount(age, diamondFan.length)
+}
+
 export function diamondCreditPreview(age, amount) {
-  const arrived = Math.max(0, Math.floor((age - firstArrivalMs) / staggerMs) + 1)
-  return Math.floor(amount * Math.min(arrived, diamondFan.length) / diamondFan.length)
+  return Math.floor(amount * rewardArrivalCount(age) / diamondFan.length)
 }
 
 export const gemBounceMs = 360

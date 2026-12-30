@@ -1,18 +1,21 @@
 const assets = [
   'wood', 'dining-room', 'counter', 'tray', 'tray-shadow', 'order-price',
-  'order-coin', 'check', 'done', 'build', 'stash', 'info', 'detail', 'delete', 'sell',
-  'undo', 'alert', 'energy', 'coin', 'gem',
+  'arcade-room', 'arcade-counter', 'arcade-wood', 'arcade-done', 'order-note',
+  'order-coin', 'check', 'done', 'build', 'stash',
+  'undo', 'energy', 'coin', 'gem',
   'plus', 'shop', 'avatar', 'star', 'star-fill', 'shop-alert', 'reward',
-  'reward-badge', 'daily', 'warehouse', 'ribbon-title', 'intro-guest',
-  'intro-dialogue', 'reward-entry-frame', 'reward-entry-arrow', 'reward-entry-badge',
+  'reward-badge', 'daily', 'warehouse', 'ribbon-title',
+  'tea-reward-guide', 'dock-coin', 'dock-gem', ...['empty','delete','sell','producer','open','opening','ready','welcome','undo','other','other-info','timers','labels'].map(key=>'dock-'+key), 'empty-order-guide', 'empty-order-shadow-24', 'empty-order-shadow-25',
+  'intro-dialogue', 'guide-hand', 'dock-welcome', 'reward-entry-frame', 'reward-entry-arrow', 'reward-entry-badge',
   'story-entry-book', 'story-entry-badge', 'guide-story-frame', 'guide-story-book',
   'guide-story-badge', 'home-story-book', 'home-story-badge',
-  ...Array.from({ length: 9 }, (_, index) => 'guest-' + index),
+  ...[1, 5, 6, 8].map(index => 'guest-' + index),
 ];
 export const mergeSkin = new Map(assets.map(name => {
   const image = new Image();
   const file = name === 'order-coin' ? 'order-reward-coin' : name;
-  image.__bootSrc = new URL('./merge-redesign/' + file + '.webp', import.meta.url).href;
+  const path = './merge-redesign/' + file + (['dock-coin','dock-gem','dock-opening'].includes(name) ? '.png' : '.webp');
+  image.__bootSrc = new URL(path, import.meta.url).href;
   return [name, image];
 }));
 export function paintSkin(ctx, name, box) {
@@ -151,4 +154,38 @@ export function skinText(ctx, value, x, y, size, fill, outline, align = 'center'
   ctx.fillStyle = fill;
   ctx.fillText(value, x, y);
   ctx.restore();
+}
+
+// PSD coordinates are relative to the counter surface at y = 578.
+export function paintEmptyOrderGuide(ctx, frame, reward = false) {
+  const {scale, centerLeft} = frame.mergeFit;
+  const box = (x,y,w,h) => ({x:centerLeft+x*scale, y:frame.counter.y+(y-578)*scale, w:w*scale, h:h*scale});
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  const opacity = ctx.globalAlpha * (reward ? 128/255 : 1);
+  ctx.globalAlpha = opacity * 135/255;
+  paintSkin(ctx,'empty-order-shadow-24',box(178,578,349,164));
+  ctx.globalAlpha = opacity * 110/255;
+  paintSkin(ctx,'empty-order-shadow-25',box(323,578,178,30));
+  ctx.restore();
+  if (reward) paintSkin(ctx,'tea-reward-guide',box(285,294,722,308));
+  else paintSkin(ctx,'empty-order-guide',box(292,299,715,293));
+}
+
+export function paintNotebookHand(ctx, box, now) {
+  paintGuideHandAt(ctx, box.x + box.w * .71, box.y + box.h * .49, box.w * (box.enlarged ? .42 : .68), now);
+}
+
+export function paintGuideHandAt(ctx, x, y, size, now) {
+  // Move the fingertip along its pointing direction, pause on contact, then lift.
+  const phase=(now%1100)/1100;
+  const lift=phase<.3 ? (1+Math.cos(Math.PI*phase/.3))/2
+    : phase<.45 ? 0 : phase<.75 ? (1-Math.cos(Math.PI*(phase-.45)/.3))/2 : 1;
+  const hand = mergeSkin.get('guide-hand');
+  if (!hand?.naturalWidth) return;
+  const tipX = x + size * .16 * lift;
+  const tipY = y + size * .19 * lift;
+  const width = size * .94;
+  const height = width * hand.naturalHeight / hand.naturalWidth;
+  ctx.drawImage(hand, tipX - width * .11, tipY - height * .025, width, height);
 }

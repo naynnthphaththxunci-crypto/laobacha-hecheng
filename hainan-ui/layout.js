@@ -101,29 +101,6 @@ export const ui = {
   "sell": { "x": 745, "y": 2198, "w": 109, "h": 105 },
   "gemPlus": { "x": 732, "y": 203, "w": 41, "h": 41 }
 }
-export const guests = [
-  {
-    "asset": "merge-guest-0",
-    "x": 54,
-    "y": 283,
-    "w": 206,
-    "h": 295
-  },
-  {
-    "asset": "merge-guest-1",
-    "x": 432,
-    "y": 253,
-    "w": 249,
-    "h": 341
-  },
-  {
-    "asset": "merge-guest-2",
-    "x": 802,
-    "y": 268,
-    "w": 288,
-    "h": 361
-  }
-]
 export const houseHud = {
   "barEnergy": {
     "x": 171,

@@ -4,7 +4,7 @@ function assetUrls(chains, directory) {
   return Object.fromEntries(Object.entries(chains).flatMap(([id, levels]) =>
     Object.entries(levels).map(([level, placement]) => [
       `./assets/${directory}/${id}_${level}.png`,
-      new URL(`./hainan-art/${placement.asset}?v=piece-layout`, import.meta.url).href,
+      new URL(`./hainan-art/${placement.asset}?v=${directory === "producers" && id === "net" ? "reef-shadow" : "piece-layout"}`, import.meta.url).href,
     ])))
 }
 
