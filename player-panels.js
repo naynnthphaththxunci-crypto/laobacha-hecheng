@@ -207,7 +207,7 @@ function drawProfileXp(ctx,layout,xp,neededXp) {
   const bar=layout.art('profile-fill');
   paintPlayerArt(ctx,'profile-track',layout.art('profile-track'));
   const fill=images.get('profile-fill');
-  const fraction=neededXp>0?Math.max(0,Math.min(1,xp/neededXp)):0;
+  const fraction=!Number.isFinite(neededXp)?1:neededXp>0?Math.max(0,Math.min(1,xp/neededXp)):0;
   const width=bar.w*fraction;
   if(fill?.naturalWidth&&width>0){
     // Keep both round caps and stretch only the middle of the artwork.
@@ -225,7 +225,7 @@ function drawProfileXp(ctx,layout,xp,neededXp) {
     ctx.restore();
   }
   for(const name of ['xp-mark','xp-gift','xp-alert'])paintPlayerArt(ctx,name,layout.art(name));
-  label(ctx,xp+'/'+neededXp,bar.x+bar.w*.52,bar.y+bar.h*.45,34*layout.base.scale,{light:true,outline:'#68503a'});
+  label(ctx,Number.isFinite(neededXp)?xp+'/'+neededXp:'已满级',bar.x+bar.w*.52,bar.y+bar.h*.45,34*layout.base.scale,{light:true,outline:'#68503a'});
 }
 
 export { compactOpenMs as profileOpenMs, compactCloseMs as profileCloseMs };
@@ -349,7 +349,7 @@ export function warehouseLayout(frame) {
 
 export function drawWarehouse(ctx, frame, pieces, warehouse, now, paintPiece) {
   const { base, slots, previous, next } = warehouseLayout(frame);
-  const {page,openedAt,closingAt,closingPose}=warehouse;
+  const {page,openedAt,closingAt,closingPose,capacity=5,nextPrice=null}=warehouse;
   const pose=compactPanelPose(now-(closingAt??openedAt),closingPose);
   ctx.save();
   ctx.globalAlpha*=pose.opacity;
@@ -361,9 +361,17 @@ export function drawWarehouse(ctx, frame, pieces, warehouse, now, paintPiece) {
   slots.forEach((slot, index) => {
     const piece = pieces[page * slots.length + index];
     if (piece) paintPiece(piece, scaleBox(slot, .88));
+    else if(page*slots.length+index>=capacity){
+      ctx.save();ctx.fillStyle='#5b526a99';ctx.fillRect(slot.x,slot.y,slot.w,slot.h);ctx.restore();
+      if(page*slots.length+index===capacity&&nextPrice!=null){
+        label(ctx,'+ 扩容',slot.x+slot.w/2,slot.y+slot.h*.34,32*base.scale,{light:true,outline:'#472344'});
+        label(ctx,nextPrice+' 钻',slot.x+slot.w/2,slot.y+slot.h*.69,30*base.scale,{light:true,outline:'#472344'});
+      }else label(ctx,'锁定',slot.x+slot.w/2,slot.y+slot.h/2,32*base.scale,{light:true,outline:'#472344'});
+    }
   });
-  if (pieces.length > slots.length) {
-    const pages = Math.ceil(pieces.length / slots.length);
+  const displayCount=Math.max(pieces.length,capacity+(nextPrice!=null?1:0));
+  if (displayCount > slots.length) {
+    const pages = Math.ceil(displayCount / slots.length);
     const style = { light: true, outline: '#472344' };
     if (page) label(ctx, '‹', previous.x + previous.w / 2, previous.y + previous.h / 2, 78 * base.scale, style);
     if (page + 1 < pages) label(ctx, '›', next.x + next.w / 2, next.y + next.h / 2, 78 * base.scale, style);

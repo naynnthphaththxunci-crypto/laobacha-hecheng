@@ -1,3 +1,4 @@
+import { referenceProducerOutputs } from './producer-drop-rates.js'
 const mainWeights = ['e1', 'e2', 'e3', 'rare']
 
 function product(line, level, weight) {
@@ -10,6 +11,8 @@ export function producerOutputs(producer, level, economy, multiplier = 1) {
     producer.kind==='plant' ? economy.plantOutputLevel??6 : economy.producerOutputLevel??4)
   if(level<minimum)return []
   const {id, line, kind, drops, side, sideFrom} = producer
+  const confirmed=referenceProducerOutputs(id,level);
+  if(confirmed)return confirmed;
   if(level===4&&(id==='food'||id==='bev'))return [product(line,1,1)]
   if (id === 'basket') {
     const chance = economy.basketLowChance ?? .7
@@ -61,7 +64,7 @@ export function rollProducerOutput(outputs, random) {
 
 export function producerOutputPreview(producer,level,economy,maxLevel) {
   const now=producerOutputs(producer,level,economy)
-  if (!now.length || level>=maxLevel) return {now,later:[]}
+  if (level>=maxLevel || (!now.length && producer?.id!=='plant')) return {now,later:[]}
   const next=producerOutputs(producer,level+1,economy)
   const key=output=>[output.kind,output.producerId??output.line,output.level].join(':')
   const same=new Map(now.map(output=>[key(output),output]))

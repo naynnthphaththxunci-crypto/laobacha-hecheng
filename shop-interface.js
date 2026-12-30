@@ -13,14 +13,6 @@ export const shopArtImages = typeof Image === 'function' ? artNames.map(name => 
   return image
 }) : []
 
-export const hotShopOffers = [
-  ['tea','条纹红茶','bev',5,4], ['mask','潜水面罩','wand',3,15], ['clip','鼻夹','wand',1,4],
-  ['fins','潜水脚蹼','wand',5,55], ['goose','大白鹅','bed',6,39], ['coconut','青椰子','mint',1,3],
-  ['shell','普通扇贝壳','fish',1,6], ['conch','皇冠海螺','fish',5,39], ['hay','干草块','bed',1,45],
-].map(([key,name,line,pieceLevel,price]) => ({
-  key:'hot-'+key, name, line, pieceLevel, price, id:key==='hay'?'bed':'product',
-  ...(key==='hay'?{producerLevel:1, rare:true}:{}),
-}))
 export const shopRefreshPrice = 45
 const shopFrameMs = 1000 / 24
 export const shopOpenMs = shopFrameMs * 5
@@ -29,7 +21,7 @@ export const shopTabRevealMs = shopFrameMs * 4
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value))
 const has = (box,x,y) => x>=box.x && y>=box.y && x<box.x+box.w && y<box.y+box.h
 
-export function shopLayout(frame, ui, daily) {
+export function shopLayout(frame, ui, daily, hotOffers=[]) {
   const design=designBox(frame,0,0,1080,2340)
   const unit=design.w/1080
   const box=(x,y,w,h)=>({x:design.x+x*unit,y:design.y+y*unit,w:w*unit,h:h*unit})
@@ -37,7 +29,8 @@ export function shopLayout(frame, ui, daily) {
   const wall=box(0,780,1080,1560)
   const tabs={gems:box(0,2232,540,108),market:box(540,2232,540,108)}
   const clip=box(0,780,1080,1452)
-  const maxScroll=Math.max(0,2894-2232)*unit
+  const removedRows=(3-Math.max(1,Math.ceil(hotOffers.length/3)))*405
+  const maxScroll=Math.max(0,2894-removedRows-2232)*unit
   const scroll=ui.tab==='gems'?0:ui.scroll
   const list=(x,y,w,h)=>box(x,y-scroll/unit,w,h)
   const makeOffer=(offer,index,isHot)=> {
@@ -49,13 +42,13 @@ export function shopLayout(frame, ui, daily) {
   }
   const offers=ui.tab==='gems'?[]:[
     ...daily.map((offer,index)=>makeOffer(offer,index,false)),
-    ...hotShopOffers.map((offer,index)=>makeOffer(offer,index,true)),
+    ...hotOffers.map((offer,index)=>makeOffer(offer,index,true)),
   ]
   return {unit, design, close, wall, tabs, clip, maxScroll, offers,
     header:box(0,335,1080,450),
-    daily:list(61,783,958,626), hot:list(61,1439,958,1443),
-    dailyTimer:list(133,1292,815,70), hotTimer:list(133,2757,815,70),
-    refresh:list(674,2760,166,63), gemPanel:box(61,783,958,360)}
+    daily:list(61,783,958,626), hot:list(61,1439,958,1443-removedRows),
+    dailyTimer:list(133,1292,815,70), hotTimer:list(133,2757-removedRows,815,70),
+    refresh:list(674,2760-removedRows,166,63), gemPanel:box(61,783,958,360)}
 }
 export function shopControl(layout,x,y,guide) {
   if(has(layout.close,x,y))return 'close'
@@ -68,7 +61,7 @@ export function shopControl(layout,x,y,guide) {
     if(has(card.buy,x,y))return 'buy-'+card.offer.key
     if(guide!=='claim'&&has(card.info,x,y))return 'info-'+card.offer.key
   }
-  if(guide!=='claim'&&layout.offers.length&&has(layout.refresh,x,y))return 'refresh'
+  if(guide!=='claim'&&layout.offers.some(card=>card.offer.key.startsWith('hot-'))&&has(layout.refresh,x,y))return 'refresh'
   return null
 }
 export function shopCanScroll(layout, x, y) {
@@ -168,10 +161,11 @@ function timer(ctx,box,unit,time,hot) {
   paint(ctx,'clock',{x:center-width/2-31*unit,y:box.y+10*unit,w:49*unit,h:48*unit})
   label(ctx,time,center+26*unit,box.y+box.h/2,38*unit,'#885532')
 }
-function drawOffer(ctx,card,unit,stock,scale) {
+function drawOffer(ctx,card,unit,stock,scale,paintProduct) {
   const {offer,tile,buy,info}=card
   paint(ctx,'tile',tile)
-  icon(ctx,offer.key.startsWith('hot-')?offer.key:'daily-'+offer.key,card.icon)
+  if(offer.id==='product')paintProduct(ctx,offer,card.icon)
+  else icon(ctx,'daily-'+offer.key,card.icon)
   ctx.fillStyle='#d7c7af'
   ctx.beginPath()
   ctx.roundRect(card.stock.x,card.stock.y,card.stock.w,card.stock.h,card.stock.h*.32)
@@ -193,7 +187,7 @@ function drawOffer(ctx,card,unit,stock,scale) {
 }
 export function paintShopInterface(ctx,layout,ui,options) {
   const {unit,clip,wall,tabs,header,close}=layout
-  const {pose,scale,stock,time,gems,marketUnlocked,now,contentTab=ui.tab}=options
+  const {pose,scale,stock,time,gems,marketUnlocked,now,contentTab=ui.tab,paintProduct}=options
   ctx.save()
   ctx.translate(0,pose.body*unit)
   paint(ctx,'wall',wall)
@@ -208,12 +202,13 @@ export function paintShopInterface(ctx,layout,ui,options) {
     panel(ctx,layout.daily,unit,'每日特价')
     panel(ctx,layout.hot,unit,'热卖商品')
     for(const card of layout.offers){
-      if(card.buy.y+card.buy.h>clip.y&&card.info.y<clip.y+clip.h)drawOffer(ctx,card,unit,stock(card.offer),scale)
+      if(card.buy.y+card.buy.h>clip.y&&card.info.y<clip.y+clip.h)drawOffer(ctx,card,unit,stock(card.offer),scale,paintProduct)
     }
     timer(ctx,layout.dailyTimer,unit,time,false)
+    if(!layout.offers.some(card=>card.offer.id==='product'))label(ctx,'暂未解锁热卖商品',layout.hot.x+layout.hot.w/2,layout.hot.y+220*unit,34*unit,'#885532')
     timer(ctx,layout.hotTimer,unit,time,true)
     const box=layout.refresh
-    button(ctx,box,'refresh',scale,()=>{
+    if(layout.offers.some(card=>card.offer.id==='product'))button(ctx,box,'refresh',scale,()=>{
       paint(ctx,'refresh',box)
       paint(ctx,'arrows',{x:box.x+10*unit,y:box.y+13*unit,w:42*unit,h:35*unit})
       paint(ctx,'diamond',{x:box.x+53*unit,y:box.y+11*unit,w:40*unit,h:40*unit})

@@ -10,6 +10,13 @@
     { url: './ui-media-5.js', size: 2340 }
   ];
   var gameFiles = [
+    './economy-verified.js',
+    './order-engine-draft.js',
+    './order-coin-values.js',
+    './order-unlock-levels.js',
+    './story-coin-costs.js',
+    './shop-gem-values.js',
+    './producer-drop-rates.js',
     './hainan-orders.js',
     './order-guests.js',
     './merge-redesign.js',

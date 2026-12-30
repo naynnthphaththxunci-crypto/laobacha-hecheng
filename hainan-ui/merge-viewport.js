@@ -90,7 +90,7 @@ export function mergeViewport(options) {
     dock:{x:0,y:dockY,w:options.w,h:usableHeight-dockY},
     sellBtn:options.showRush ? empty : centered(ui.sell),
     hud:hud({x:0,y:130,w:narrowWidth,h:190}),
-    avatarSlot,smileSlot:avatarSlot,
+    avatarSlot,smileSlot:options.showSmile ? hud({x:714,y:Math.max(92, (options.insetTop-hudTop)/scale+5),w:266,h:53}) : empty,
     energySlot:hud(ui.barEnergy),coinSlot:hud(ui.barCoin),gemSlot:hud(ui.barGem),
     energyPlus:hud(ui.plus),gemPlus:hud(ui.gemPlus),shopBtn:hud(ui.shop),
     multBtn:hud({x:1001,y:Math.max(92, (options.insetTop-hudTop)/scale+5),w:49,h:53}),

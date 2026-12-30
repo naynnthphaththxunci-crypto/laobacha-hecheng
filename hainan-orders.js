@@ -1,4 +1,5 @@
 import { items } from './hainan-art/placements.js'
+import { orderCoinsForItems } from './order-coin-values.js'
 
 // Use the same product IDs, levels and names as the board and the chain panel.
 function piece(line, level) {
@@ -7,15 +8,21 @@ function piece(line, level) {
   return {line, level, name: product.name}
 }
 
+// Keep the handwritten amount and its historical check for audit, but never price from them.
+function priceOrderSpec(spec) {
+  const coins = orderCoinsForItems(spec.items)
+  return {...spec, recordedCoins: spec.coins, recordedPriceCheck: spec.priceCheck, coins, priceCheck: coins}
+}
+
 // This order fills the third slot at level 3 without advancing the fixed sequence.
-export const levelThreeOrder = {
+export const levelThreeOrder = priceOrderSpec({
   id: 'level-three-pineapple-kaya',
   items: [piece('food', 7), piece('food', 4)],
   coins: 24,
-}
+})
 
 // Keep repeated requirements as separate slots. rgItems and notes preserve the reference records.
-export const hainanOrders = [
+const recordedHainanOrders = [
   {no: 1, items: [piece('food', 3)], coins: 2,smile: 0,smileTiming: "none",smileRaw: "—",round: null,maxOnScreen: 1,rgItems: "面包3",note: "只有 1 个订单；完成合成后才弹出",flags: [],priceCheck: 2},
   {no: 2, items: [piece('food', 8)], coins: 32,smile: 0,smileTiming: "none",smileRaw: "—",round: null,maxOnScreen: 1,rgItems: "面包8",note: "只有 1 个订单。合成 3b 后掉落 1 个金币，玩家等级 1。此时第一次出现剧情 UI（金币足够完成剧情后才会出现）。当时有 34 个金币，可完成第一个剧情",flags: [],priceCheck: 32},
   {no: 3, items: [piece('food', 4)], coins: 4,smile: 0,smileTiming: "none",smileRaw: "—",round: null,maxOnScreen: 1,rgItems: "面包4",note: "只有 1 个订单",flags: [],priceCheck: 4},
@@ -171,7 +178,9 @@ export const hainanOrders = [
   {no: 153, items: [piece('fish', 6), piece('bev', 5)], coins: 44,smile: 0,smileTiming: "none",smileRaw: "—",round: null,maxOnScreen: 6,rgItems: "鱼6、咖啡5",note: "Allen 续记；轮次未确认",flags: [],priceCheck: 44},
 ]
 
+export const hainanOrders = recordedHainanOrders.map(priceOrderSpec)
+
 export function applyOrderSpec(order, spec) {
   order.slots = spec.items.map(({line, level, name}) => ({line, level, name, filled: false}))
-  order.payCoins = spec.coins
+  order.payCoins = orderCoinsForItems(spec.items)
 }

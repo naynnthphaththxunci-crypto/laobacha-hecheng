@@ -149,7 +149,11 @@ function step(){
  let producers=all.filter(o=>o.item.kind==='producer'&&o.item.level>=4);
  const producer=producers.find(o=>missing.some(i=>o.item.producerId===(['bev','mint'].includes(i.line)?'bev':'food')))||producers.find(o=>o.item.producerId==='food');
  assert(producer);
- if(!n.energy){g.refill();tick();if(!n.energy)tick(1200000);return}
+ if(!n.energy){
+   // The simulator fast-forwards the energy purchase UI; acknowledge its first-use guide too.
+   if(n.energyEmptyGuidePending){n.energyEmptyGuideSeen=true;n.energyEmptyGuidePending=false;}
+   g.refill();tick();if(!n.energy)tick(1200000);return
+ }
  if(producer.item.cooldownUntil>now){tick(producer.item.cooldownUntil-now+1);return}
  const res=g.spawn(producer);assert(res.ok,res.reason);tick(600);
 }

@@ -10,9 +10,13 @@
 | --- | --- |
 | 棋盘、合成、订单提交、结算、存档 | `playtest.js` |
 | 已配置的订单和新手订单 | `hainan-orders.js`、`first-order-tutorial.js` |
+| 动态商城固定钻石价 | `shop-gem-values.js`、`shop-interface.js`（85项普通子棋，已解锁且发现后随机上架；见《商店钻石价格截图核对.md》） |
+| 普通订单最低玩家等级 | `order-unlock-levels.js`（动态普通订单准入过滤，前153单不追改；见《订单出现规律竞品调研.md》） |
+| 普通订单金币单价 | `order-coin-values.js`（9条线74项，统一计算固定及自动订单；见《订单棋子金币价值核对.md》） |
 | 母棋逐级产出、详情面板、宝箱掉落 | `producer-output.js`、`chain-output-preview.js`、`chain-panel.js`；文字说明见《产出详情与红绿宝箱规则.md》 |
 | 棋子素材、摆放和奖励图标 | `piece-art.js`、`hainan-art/placements.js`、`resource-art.js` |
 | 剧情、任务卡、经验奖励 | `hainan-onboarding.js`、`story-task-art/layout.js`、`level-rewards.js` |
+| 小剧情金币消耗 | `story-coin-costs.js`（4,277条，按累计序号自动绑定，见《剧情金币定稿.md》） |
 | 订单完成和领取动效 | `order-ready-effects.js`、`level-rewards.js`、`playtest.js` |
 
 合成、选中和棋子点击另有对应的 `*-tuner.html` 调参页。用本地静态服务器打开这些页面，可加载它们的 JavaScript 模块。
@@ -45,3 +49,9 @@ node tools/test-story-jumps.cjs
 ## 美术和存档
 
 `美术源稿/` 放当前已确认的界面、剧情框、棋子及其详情图源稿。游戏使用项目内导出的 WebP、PNG、字体和音频，PSD 可用于接着改图。浏览器进度保存在浏览器本地存储中，换目录打开时可能会从新进度开始。
+
+### 2026-12-30 订单角色更新
+- 按 Allen 指定的原始序列新增金老板、警员、黎族、渔公、渔婆五名订单客人，共425帧（出场93帧、待机332帧），原16名客人不替换；订单客人池增至21名。沿用24fps出场/待机循环及就绪重播。
+- 以桌面美术源稿 `D-订单角色/订单角色位置.psd` 第三排为依据，每个角色的动画帧针对 PSD 实际图层完成注册，餐盘参考宽562、后缘 y=1948；沿用现有游戏餐盘相对坐标。PSD 的「黎族女」「警察」对应序列目录「黎族」「警员」。不改变其他角色的既有位置、订单数值、逻辑及美术。
+- 新素材以透明 WebP 图集保存在 `order-guest-art/`，更新 `frames.js` 并重建 `playtest-local.js`。原始美术文件不改。新角色与原客人共同参与后续订单分配，已保存的有效客人及教程首单不变。
+- `tools/test-order-guests.cjs` 验证21人分配、五位新角色出场与待机循环、保存的客人及教程角色；普通订单及笑脸回归测试通过。逐帧检查全部425帧图集及参考构图。浏览器实机截图未完成（本环境 Chrome 启动失败）。
