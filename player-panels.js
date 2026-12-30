@@ -9,6 +9,8 @@ const assets = [
 
 export function loadPlayerArt() {
   return assets.map(name => {
+    const existing = images.get(name);
+    if (existing) return existing;
     const image = new Image();
     image.__bootSrc = new URL(`./player-ui/${name}.webp`, import.meta.url).href;
     images.set(name, image);

@@ -69,6 +69,9 @@ export function loadOrderGuest(guest) {
           try {
             image.src = blobUrl
             await waitImage(image)
+            if (image.naturalWidth && typeof image.decode === 'function') {
+              try { await image.decode() } catch {}
+            }
           } finally {
             URL.revokeObjectURL(blobUrl)
           }

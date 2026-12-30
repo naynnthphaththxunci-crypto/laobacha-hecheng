@@ -2243,6 +2243,9 @@ function loadOrderGuest(guest) {
           try {
             image.src = blobUrl
             await waitImage(image)
+            if (image.naturalWidth && typeof image.decode === 'function') {
+              try { await image.decode() } catch {}
+            }
           } finally {
             URL.revokeObjectURL(blobUrl)
           }
@@ -5854,6 +5857,8 @@ const assets = [
 
 function loadPlayerArt() {
   return assets.map(name => {
+    const existing = images.get(name);
+    if (existing) return existing;
     const image = new Image();
     image.__bootSrc = new URL(`./player-ui/${name}.webp`, new URL("player-panels.js", base).href).href;
     images.set(name, image);
@@ -10173,7 +10178,8 @@ function _b(env) {
   const guides={talk1:'01',merge:'02',mergeC:'03',mergeD:'upgrade',focus:'04',deliver:'05'};
   const guide=guides[state.lesson];
   if (!guide || state.lesson==='focus' && state.discoveryDone) return;
-  if (state.lesson==='talk1' || state.lesson==='deliver') shadeOnboarding(ctx,frame);
+  const dialogueReady=!!(onboardingImage('guide-'+guide+'-portrait')&&onboardingImage('guide-'+guide+'-bubble'));
+  if ((state.lesson==='talk1' || state.lesson==='deliver') && dialogueReady) shadeOnboarding(ctx,frame);
   if (state.lesson==='deliver') {
     const index=state.orders.findIndex(order=>order.earlyNo===1||order.scripted);
     if (index>=0) {
@@ -11710,7 +11716,10 @@ async function loadImageReliable(image, timeoutMs=30000, retries=3, onBytes){
   const canFetch=typeof fetch===`function`&&/^https?:/i.test(source||``);
   if(!canFetch)armBootImage(image);
   for(let attempt=0;attempt<retries;attempt++){
-    if(image.complete&&image.naturalWidth)return;
+    if(image.complete&&image.naturalWidth){
+      await decodeLoadedImage(image);
+      return;
+    }
     try{
       if(canFetch){
         const url=attempt?(()=>{try{const next=new URL(source, location.href);next.searchParams.set(`retry`, String(attempt));return next.href}catch{return source}})():source;
@@ -11723,14 +11732,24 @@ async function loadImageReliable(image, timeoutMs=30000, retries=3, onBytes){
         armBootImage(image);
       }
       await waitForImage(image, Math.min(timeoutMs, 15000));
-      if(image.naturalWidth)return;
+      if(image.naturalWidth){
+        await decodeLoadedImage(image);
+        return;
+      }
     }catch{
       armBootImage(image);
       if(attempt>0)retryImageSrc(image, attempt);
       await waitForImage(image, timeoutMs);
-      if(image.naturalWidth)return;
+      if(image.naturalWidth){
+        await decodeLoadedImage(image);
+        return;
+      }
     }
   }
+}
+async function decodeLoadedImage(image){
+  if(!image?.naturalWidth||typeof image.decode!==`function`)return;
+  try{await image.decode()}catch{}
 }
 async function loadImagesPooled(images, onEach, concurrency=7, onBytes){
   const list=[...new Set((images||[]).filter(Boolean))];
@@ -11780,20 +11799,116 @@ function preloadDeferredArt(){
   loadOrderGuest(`pointing`);
   _g();
 }
-async function qb(e){let t=document.querySelector(`#boot`);if(!(t instanceof HTMLElement))return()=>{};let a=bootProgressReporter(),o=()=>{let n=e.getBoundingClientRect();t.style.transform=`none`,t.style.left=`${n.left}px`,t.style.top=`${n.top}px`,t.style.width=`${n.width}px`,t.style.height=`${n.height}px`};o();let s=()=>o();window.addEventListener(`resize`,s),window.visualViewport?.addEventListener(`resize`,s);const assetBase=Math.max(0, Math.min(0.9, Number(globalThis.__BOOT_ASSET_BASE__)||0));a(Math.max(assetBase, 0.01));let c=we(),l=Lb(),houseArt=[...hainanImages.entries()].filter(([key])=>key===`house-map-old`||key===`background`||key.startsWith(`house-`)).map(([,image])=>image);let firstScreen=[t.querySelector(`.boot-cover`),t.querySelector(`.boot-logo`),...houseArt,...onboardingArtImages().filter(image=>{const src=image.__bootSrc||image.src||``;return /(?:^|\/)(?:intro-|welcome-[12]-|kitchen|home-notebook|home-story)/.test(src)}),...Kb(Object.entries(Gv).filter(([key])=>!/^tut/.test(key)).map(([,image])=>image)),...l?[l]:[]];let d=_g(),total=Math.max(1, firstScreen.filter(Boolean).length+2),done=0,bytes=0,tick=()=>{done+=1;a(assetBase+(1-assetBase)*Math.min(0.98, done/total+Math.min(0.08, bytes/8e6)))};await loadImagesPooled(firstScreen, tick, 7, received=>{bytes+=received;a(assetBase+(1-assetBase)*Math.min(0.98, done/total+Math.min(0.08, bytes/8e6)))});tick();await storyFontReady.catch(()=>{});tick();a(1);await new Promise(e=>window.setTimeout(e,80));return()=>{window.removeEventListener(`resize`,s);window.visualViewport?.removeEventListener(`resize`,s);t.classList.add(`is-done`);let n=()=>t.remove();window.setTimeout(n,320);t.addEventListener(`transitionend`,n,{once:!0});e.classList.remove(`is-booting`)}}function Jb(e,t,n=0,r=0){return{x:0,y:0,w:Math.max(1,e),h:Math.max(1,t),wide:!1}}function Yb(e,t=0,n=0,r=0){let i=t+e.x,a=n+e.y,o=Math.floor(i),s=Math.ceil(i+e.w),c=Math.ceil(Math.max(a+e.h,r));return{left:o,top:0,w:Math.max(1,s-o),h:Math.max(1,c-0)}}function Xb(e){let t=Math.min(2,window.devicePixelRatio||1),n={w:390,h:844},r={top:0,bottom:0,capsule:null},i=null,a=null,o=null,s=null,c=null,l=null,u=()=>{let e=document.getElementById(`safe-probe`);if(!e)return{top:0,right:0,bottom:0,left:0};let t=getComputedStyle(e),n=e=>{let t=Number.parseFloat(e);return Number.isFinite(t)?t:0};return{top:n(t.paddingTop),right:n(t.paddingRight),bottom:n(t.paddingBottom),left:n(t.paddingLeft)}},d=()=>{let i=window.visualViewport,a=i?.width??window.innerWidth,o=i?.height??window.innerHeight,s=i?.offsetLeft??0,c=i?.offsetTop??0,l=u(),d=window.innerHeight,f=c,p=c+o,m=document.getElementById(`lvh-probe`),h=m?m.getBoundingClientRect().height:0,g=Math.max(d,p,h),_=Math.max(0,l.top-f),v=Math.max(0,p-(d-l.bottom)),y=Yb(Jb(a,o,_,v),s,c,g);t=Math.min(2,window.devicePixelRatio||1);let b=y.w,x=y.h;n={w:b,h:x};let S=e.style;S.position=`fixed`,S.left=`${y.left}px`,S.top=`${y.top}px`,S.width=`${b}px`,S.height=`${x}px`,S.touchAction=`none`,e.width=Math.max(1,Math.round(b*t)),e.height=Math.max(1,Math.round(x*t));let ee=Math.max(0,y.top+y.h-p);r.top=Math.max(0,l.top-y.top),r.bottom=ee+v};d();let f=()=>{d(),i?.()};window.visualViewport?.addEventListener(`resize`,f),window.visualViewport?.addEventListener(`scroll`,()=>{window.scrollTo(0,0),f()}),window.addEventListener(`orientationchange`,f),document.addEventListener(`touchmove`,e=>{e.preventDefault()},{passive:!1}),document.addEventListener(`gesturestart`,e=>e.preventDefault());let p=(t,r)=>{let i=e.getBoundingClientRect();return{x:(t-i.left)/Math.max(1,i.width)*n.w,y:(r-i.top)/Math.max(1,i.height)*n.h}};return{kind:`web`,canvas:e,get dpr(){return t},insets:r,now:()=>Date.now(),size:()=>n,raf:e=>{requestAnimationFrame(e)},storageGet(e){try{return localStorage.getItem(e)}catch{return null}},storageSet(e,t){try{localStorage.setItem(e,t)}catch{}},onPointer(t,n,r){let i={passive:!1},a=(e,t)=>p(e,t);e.addEventListener(`touchstart`,e=>{e.preventDefault();for(let n of e.changedTouches){let e=a(n.clientX,n.clientY);t(e.x,e.y,n.identifier)}},i),e.addEventListener(`touchmove`,e=>{e.preventDefault();for(let t of e.changedTouches){let e=a(t.clientX,t.clientY);n(e.x,e.y,t.identifier)}},i);let o=e=>{e.preventDefault();for(let t of e.changedTouches){let e=a(t.clientX,t.clientY);r(e.x,e.y,t.identifier)}};e.addEventListener(`touchend`,o,i),e.addEventListener(`touchcancel`,o,i),e.addEventListener(`pointerdown`,n=>{if(n.pointerType===`touch`||n.button!==0)return;n.preventDefault();try{e.setPointerCapture(n.pointerId)}catch{}let r=a(n.clientX,n.clientY);t(r.x,r.y,n.pointerId)},i),e.addEventListener(`pointermove`,e=>{if(e.pointerType===`touch`)return;let t=a(e.clientX,e.clientY);n(t.x,t.y,e.pointerId)});let s=e=>{if(e.pointerType===`touch`)return;let t=a(e.clientX,e.clientY);r(t.x,t.y,e.pointerId,e.type===`pointercancel`)};e.addEventListener(`pointerup`,s),e.addEventListener(`pointercancel`,s),e.addEventListener(`contextmenu`,e=>e.preventDefault())},onWheel(t){a=t,e.addEventListener(`wheel`,e=>{e.preventDefault();let t=p(e.clientX,e.clientY);a?.(t.x,t.y,e.deltaY)},{passive:!1})},onKey(e){o=e,window.addEventListener(`keydown`,e=>o?.(e.key))},onHide(e){s=e,document.addEventListener(`visibilitychange`,()=>{document.hidden?s?.():c?.()})},onShow(e){c=e},exportText(e,t){let n=new Blob([t],{type:`application/json`}),r=URL.createObjectURL(n),i=document.createElement(`a`);i.href=r,i.download=e,i.click(),URL.revokeObjectURL(r)},audio(){if(!l){let e=window.AudioContext||window.webkitAudioContext;if(!e)return null;l=new e}return l},bindResize(e){i=e,window.addEventListener(`resize`,()=>{d(),i?.()})}}}var Zb=document.querySelector(`#game`);if(!(Zb instanceof HTMLCanvasElement))throw Error(`找不到画布`);var Qb=Xb(Zb);qb(Zb).then(finishBoot=>{
+async function prefetchUrls(urls, onProgress, concurrency=6){
+  const list=[...new Set((urls||[]).filter(Boolean))];
+  if(!list.length){onProgress?.(1);return}
+  let next=0, done=0;
+  async function worker(){
+    while(next<list.length){
+      const url=list[next++];
+      try{
+        const response=await fetch(url,{cache:`force-cache`,credentials:`same-origin`});
+        if(response.ok)await response.arrayBuffer();
+      }catch{}
+      done+=1;
+      onProgress?.(done/list.length);
+    }
+  }
+  await Promise.all(Array.from({length:Math.max(1,Math.min(concurrency,list.length))}, worker));
+}
+function bootImageSrc(image){
+  return image?.__bootSrc||image?.currentSrc||image?.src||``;
+}
+function isOpeningArt(image){
+  const src=bootImageSrc(image);
+  return /(?:^|\/)(?:intro-|guide-|welcome-|kitchen|arrow|home-|line-|continue|skip|reward-|energy-empty|shop-intro|watermelon-guide)/.test(src);
+}
+async function qb(e){
+  let t=document.querySelector(`#boot`);
+  if(!(t instanceof HTMLElement))return()=>{};
+  let a=bootProgressReporter(),o=()=>{
+    let n=e.getBoundingClientRect();
+    t.style.transform=`none`;
+    t.style.left=`${n.left}px`;
+    t.style.top=`${n.top}px`;
+    t.style.width=`${n.width}px`;
+    t.style.height=`${n.height}px`;
+  };
+  o();
+  let s=()=>o();
+  window.addEventListener(`resize`,s);
+  window.visualViewport?.addEventListener(`resize`,s);
+  const assetBase=Math.max(0, Math.min(0.9, Number(globalThis.__BOOT_ASSET_BASE__)||0));
+  a(Math.max(assetBase, 0.01));
+  pe();
+  let c=we(),l=Lb();
+  const crateImages=loadCrateArt();
+  const openingArt=onboardingArtImages().filter(isOpeningArt);
+  let firstScreen=[
+    t.querySelector(`.boot-cover`),
+    t.querySelector(`.boot-logo`),
+    ...hainanImages.values(),
+    ...mergeArtBootImages(),
+    ...crateImages,
+    ...resourceArtImages(),
+    ...ua(),
+    ...loadPlayerArt(),
+    ...openingArt,
+    ...Kb(Object.values(Gv)),
+    ...U_(),
+    ...hg(),
+    c?.curtain,
+    c?.front,
+    l,
+  ].filter(Boolean);
+  const laterArt=onboardingArtImages().filter(image=>!openingArt.includes(image));
+  const laterUrls=[
+    ...laterArt.map(bootImageSrc),
+    new URL(`./tea-house-gentle-loop.wav`, new URL("playtest.js", base).href).href,
+    new URL(`./reward-impact-coin.wav`, new URL("playtest.js", base).href).href,
+    new URL(`./reward-impact-energy.wav`, new URL("playtest.js", base).href).href,
+    new URL(`./reward-impact-gem.wav`, new URL("playtest.js", base).href).href,
+    new URL(`./reward-impact-xp.wav`, new URL("playtest.js", base).href).href,
+  ];
+  let done=0, bytes=0;
+  const imageWeight=0.78, guestWeight=0.08, prefetchWeight=0.10;
+  const report=(imageRatio, guestRatio=0, prefetchRatio=0)=>{
+    const span=1-assetBase;
+    a(assetBase + span*Math.min(0.98, imageWeight*imageRatio + guestWeight*guestRatio + prefetchWeight*prefetchRatio));
+  };
+  const total=Math.max(1, firstScreen.length);
+  const tick=()=>{done+=1; report(done/total)};
+  await loadImagesPooled(firstScreen, tick, 5, received=>{
+    bytes+=received;
+    report(Math.min(0.99, done/total + Math.min(0.08, bytes/1.2e7)));
+  });
+  report(1);
+  await Promise.all([
+    loadOrderGuest(firstOrderGuest).catch(()=>{}),
+    loadOrderGuest(`pointing`).catch(()=>{}),
+  ]);
+  report(1,1,0);
+  await prefetchUrls(laterUrls, ratio=>report(1,1,ratio), 6);
+  await Promise.all([storyFontReady.catch(()=>{}), _g()?.catch?.(()=>{}) ?? _g()]);
+  a(1);
+  await new Promise(e=>window.setTimeout(e,80));
+  return()=>{
+    window.removeEventListener(`resize`,s);
+    window.visualViewport?.removeEventListener(`resize`,s);
+    t.classList.add(`is-done`);
+    let n=()=>t.remove();
+    window.setTimeout(n,320);
+    t.addEventListener(`transitionend`,n,{once:!0});
+    e.classList.remove(`is-booting`);
+  };
+}
+function Jb(e,t,n=0,r=0){return{x:0,y:0,w:Math.max(1,e),h:Math.max(1,t),wide:!1}}function Yb(e,t=0,n=0,r=0){let i=t+e.x,a=n+e.y,o=Math.floor(i),s=Math.ceil(i+e.w),c=Math.ceil(Math.max(a+e.h,r));return{left:o,top:0,w:Math.max(1,s-o),h:Math.max(1,c-0)}}function Xb(e){let t=Math.min(2,window.devicePixelRatio||1),n={w:390,h:844},r={top:0,bottom:0,capsule:null},i=null,a=null,o=null,s=null,c=null,l=null,u=()=>{let e=document.getElementById(`safe-probe`);if(!e)return{top:0,right:0,bottom:0,left:0};let t=getComputedStyle(e),n=e=>{let t=Number.parseFloat(e);return Number.isFinite(t)?t:0};return{top:n(t.paddingTop),right:n(t.paddingRight),bottom:n(t.paddingBottom),left:n(t.paddingLeft)}},d=()=>{let i=window.visualViewport,a=i?.width??window.innerWidth,o=i?.height??window.innerHeight,s=i?.offsetLeft??0,c=i?.offsetTop??0,l=u(),d=window.innerHeight,f=c,p=c+o,m=document.getElementById(`lvh-probe`),h=m?m.getBoundingClientRect().height:0,g=Math.max(d,p,h),_=Math.max(0,l.top-f),v=Math.max(0,p-(d-l.bottom)),y=Yb(Jb(a,o,_,v),s,c,g);t=Math.min(2,window.devicePixelRatio||1);let b=y.w,x=y.h;n={w:b,h:x};let S=e.style;S.position=`fixed`,S.left=`${y.left}px`,S.top=`${y.top}px`,S.width=`${b}px`,S.height=`${x}px`,S.touchAction=`none`,e.width=Math.max(1,Math.round(b*t)),e.height=Math.max(1,Math.round(x*t));let ee=Math.max(0,y.top+y.h-p);r.top=Math.max(0,l.top-y.top),r.bottom=ee+v};d();let f=()=>{d(),i?.()};window.visualViewport?.addEventListener(`resize`,f),window.visualViewport?.addEventListener(`scroll`,()=>{window.scrollTo(0,0),f()}),window.addEventListener(`orientationchange`,f),document.addEventListener(`touchmove`,e=>{e.preventDefault()},{passive:!1}),document.addEventListener(`gesturestart`,e=>e.preventDefault());let p=(t,r)=>{let i=e.getBoundingClientRect();return{x:(t-i.left)/Math.max(1,i.width)*n.w,y:(r-i.top)/Math.max(1,i.height)*n.h}};return{kind:`web`,canvas:e,get dpr(){return t},insets:r,now:()=>Date.now(),size:()=>n,raf:e=>{requestAnimationFrame(e)},storageGet(e){try{return localStorage.getItem(e)}catch{return null}},storageSet(e,t){try{localStorage.setItem(e,t)}catch{}},onPointer(t,n,r){let i={passive:!1},a=(e,t)=>p(e,t);e.addEventListener(`touchstart`,e=>{e.preventDefault();for(let n of e.changedTouches){let e=a(n.clientX,n.clientY);t(e.x,e.y,n.identifier)}},i),e.addEventListener(`touchmove`,e=>{e.preventDefault();for(let t of e.changedTouches){let e=a(t.clientX,t.clientY);n(e.x,e.y,t.identifier)}},i);let o=e=>{e.preventDefault();for(let t of e.changedTouches){let e=a(t.clientX,t.clientY);r(e.x,e.y,t.identifier)}};e.addEventListener(`touchend`,o,i),e.addEventListener(`touchcancel`,o,i),e.addEventListener(`pointerdown`,n=>{if(n.pointerType===`touch`||n.button!==0)return;n.preventDefault();try{e.setPointerCapture(n.pointerId)}catch{}let r=a(n.clientX,n.clientY);t(r.x,r.y,n.pointerId)},i),e.addEventListener(`pointermove`,e=>{if(e.pointerType===`touch`)return;let t=a(e.clientX,e.clientY);n(t.x,t.y,e.pointerId)});let s=e=>{if(e.pointerType===`touch`)return;let t=a(e.clientX,e.clientY);r(t.x,t.y,e.pointerId,e.type===`pointercancel`)};e.addEventListener(`pointerup`,s),e.addEventListener(`pointercancel`,s),e.addEventListener(`contextmenu`,e=>e.preventDefault())},onWheel(t){a=t,e.addEventListener(`wheel`,e=>{e.preventDefault();let t=p(e.clientX,e.clientY);a?.(t.x,t.y,e.deltaY)},{passive:!1})},onKey(e){o=e,window.addEventListener(`keydown`,e=>o?.(e.key))},onHide(e){s=e,document.addEventListener(`visibilitychange`,()=>{document.hidden?s?.():c?.()})},onShow(e){c=e},exportText(e,t){let n=new Blob([t],{type:`application/json`}),r=URL.createObjectURL(n),i=document.createElement(`a`);i.href=r,i.download=e,i.click(),URL.revokeObjectURL(r)},audio(){if(!l){let e=window.AudioContext||window.webkitAudioContext;if(!e)return null;l=new e}return l},bindResize(e){i=e,window.addEventListener(`resize`,()=>{d(),i?.()})}}}var Zb=document.querySelector(`#game`);if(!(Zb instanceof HTMLCanvasElement))throw Error(`找不到画布`);var Qb=Xb(Zb);qb(Zb).then(finishBoot=>{
   Mb(Qb);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     finishBoot();
     pe();
-    const crateImages=loadCrateArt();
-    Promise.resolve()
-      .then(()=>loadImagesPooled([...crateImages,...mergeArtBootImages(),...resourceArtImages(),...ua()], null, 6))
-      .catch(()=>{})
-      .then(()=>{
-        loadMergeArt().catch(()=>{});
-        preloadDeferredArt();
-        loadOrderGuest(firstOrderGuest);
-      });
+    loadMergeArt().catch(()=>{});
+    preloadDeferredArt();
   }));
 }).catch(error=>{
   console.error(error);

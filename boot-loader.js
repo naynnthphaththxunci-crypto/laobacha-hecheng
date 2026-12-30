@@ -1,6 +1,6 @@
 (function () {
   var startedAt = Date.now();
-  var scriptBase = 0.55;
+  var scriptBase = 0.28;
   var mediaFiles = [
     { url: './ui-media-0.js', size: 4747 },
     { url: './ui-media-1.js', size: 18 },
@@ -278,15 +278,15 @@
     setProgress(0.02);
     window.__BOOT_ASSET_BASE__ = scriptBase;
     return loadMediaPacks(function (ratio) {
-      setProgress(0.02 + 0.10 * ratio);
+      setProgress(0.02 + 0.08 * ratio);
     }).then(function (packs) {
       window.__UI_MEDIA__ = packs;
-      setProgress(0.13);
+      setProgress(0.10);
       return warmGameFiles(function (ratio) {
-        setProgress(0.13 + 0.42 * ratio);
+        setProgress(0.10 + 0.16 * ratio);
       });
     }).then(function () {
-      setProgress(0.55);
+      setProgress(0.28);
       return import('./playtest.js');
     });
   }
