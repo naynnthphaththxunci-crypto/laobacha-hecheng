@@ -6,10 +6,17 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#3a2920" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="老爸茶店" />
+    <meta name="application-name" content="重生之我在老爸茶店当头家" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>重生之我在老爸茶店当头家</title>
-    <link rel="icon" href="data:," />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="preload" as="image" href="./loading-cover.webp" fetchpriority="high" />
     <style>html{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;background:#000}html,body{width:100%;height:100%;height:100dvh;min-height:100dvh;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#000;min-height:100lvh;margin:0;font-family:WenQuanYi Micro Hei,Noto Sans CJK SC,PingFang SC,Microsoft YaHei,sans-serif;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#app{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:none;background:#000;justify-content:center;align-items:center;display:flex;position:absolute;top:0;bottom:0;left:0;right:0}canvas{touch-action:none;-webkit-user-select:none;user-select:none;background:#000;max-width:none;max-height:none;display:block;position:fixed;top:0;left:0}#safe-probe{width:0;height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none;position:fixed;top:0;left:0}#lvh-probe{visibility:hidden;pointer-events:none;width:0;height:100lvh;position:fixed;top:0;left:0}canvas.is-booting{visibility:hidden}#boot{z-index:5;background-color:#140c10;background-position:50%;background-repeat:no-repeat;background-size:cover;transition:opacity .28s;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#boot.is-done{opacity:0;pointer-events:none}#boot{display:grid;place-items:center;background:#3a2920}
 .boot-scene{position:relative;width:min(100vw,46.153846vh);width:min(100vw,46.153846dvh);aspect-ratio:1080/2340}
@@ -66,5 +73,6 @@
       })();
     </script>
     <script src="./boot-loader.js?v=boot-preload-3" onerror="showPlaytestBootError()"></script>
+    <script src="./pwa.js"></script>
   </body>
 </html>
